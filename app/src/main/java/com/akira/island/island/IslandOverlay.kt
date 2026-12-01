@@ -519,9 +519,9 @@ internal fun IslandRow(
                         val enter = if (s.reduceEffects) {
                             fadeIn(tween(150))
                         } else {
-                            fadeIn(tween(240, easing = FastOutSlowInEasing)) +
-                                scaleIn(spring(dampingRatio = 0.72f, stiffness = 340f), initialScale = 0.82f) +
-                                androidx.compose.animation.slideInVertically(tween(220, easing = FastOutSlowInEasing)) { -it / 3 }
+                            fadeIn(tween(260, easing = FastOutSlowInEasing)) +
+                                scaleIn(spring(dampingRatio = 0.55f, stiffness = 300f), initialScale = 0.68f) +
+                                androidx.compose.animation.slideInVertically(spring(dampingRatio = 0.62f, stiffness = 320f)) { it / 2 }
                         }
                         val exit = if (s.reduceEffects) {
                             fadeOut(tween(90))
@@ -950,24 +950,28 @@ internal fun IslandBody(
                                 haptic()
                                 Controls.collapse()
                             }
-                            // Смахнуть уведомление вверх, как баннер на iPhone. Порог полный, чтобы палец,
-                            // чуть съехавший при нажатии «Ответить», не убирал плашку.
-                            // Сообщение приложения при этом отменяется и в самой шторке уведомлений.
-                            !isExpanded && vertical && dy < -threshold && act is Act.NoticeA -> {
+                            // Geser atas ATAU geser kanan/kiri untuk menghapus pop-up notifikasi
+                            ((!isExpanded && vertical && dy < -threshold) || (!vertical && abs(dx) > side)) && act is Act.NoticeA -> {
+                                haptic()
                                 val key = act.n.message?.key
                                 if (key != null && com.akira.island.service.NotifListener.canDismiss(key)) {
-                                    haptic()
                                     com.akira.island.service.NotifListener.dismiss(key)
                                 } else {
                                     IslandBus.notice.value = null
                                 }
+                                if (isExpanded) Controls.collapse()
                             }
-                            // Подсказку оплаты тоже можно смахнуть
-                            !isExpanded && vertical && dy < -threshold && act is Act.PayA -> PayMonitor.clearReady()
-                            // И входящий звонок, если не хочется отвечать: звонок идёт дальше, но остров свободен
-                            !isExpanded && vertical && dy < -threshold && act is Act.CallA && act.c.incoming -> {
+                            // Geser atas atau kanan/kiri untuk menutup pop-up pembayaran
+                            ((!isExpanded && vertical && dy < -threshold) || (!vertical && abs(dx) > side)) && act is Act.PayA -> {
+                                haptic()
+                                PayMonitor.clearReady()
+                                if (isExpanded) Controls.collapse()
+                            }
+                            // Geser atas atau kanan/kiri untuk menyembunyikan banner panggilan masuk
+                            ((!isExpanded && vertical && dy < -threshold) || (!vertical && abs(dx) > side)) && act is Act.CallA && act.c.incoming -> {
                                 haptic()
                                 Controls.hideIncomingCall()
+                                if (isExpanded) Controls.collapse()
                             }
                             (!isExpanded || settings.hyperBlurMorph) && !vertical && abs(dx) > side && settings.swipeActivities && activities.size > 1 -> {
                                 haptic()
@@ -990,6 +994,9 @@ internal fun IslandBody(
                         if (!isExpanded && settings.swipeExpand) {
                             scope.launch { pull.snapTo((dy / (threshold * 3)).coerceIn(0f, 1f)) }
                         }
+                        if (act is Act.NoticeA || act is Act.PayA) {
+                            scope.launch { dragX.snapTo((dx.toDp().value * 0.55f).coerceIn(-68f, 68f)) }
+                        }
                     },
                 )
             }),
@@ -1003,13 +1010,23 @@ internal fun IslandBody(
             contentKey = { it.key },
             transitionSpec = {
                 val switchingExpanded = initialState.expanded && targetState.expanded && initialState.key != targetState.key
+                val switchingCompact = !initialState.expanded && !targetState.expanded && initialState.key != targetState.key
                 val change = when {
                     switchingExpanded && !s.reduceEffects -> (
-                        fadeIn(tween(260, delayMillis = 40, easing = FastOutSlowInEasing)) +
-                            scaleIn(spring(dampingRatio = 0.72f, stiffness = 320f), initialScale = 0.88f)
+                        fadeIn(tween(280, delayMillis = 35, easing = FastOutSlowInEasing)) +
+                            scaleIn(spring(dampingRatio = 0.62f, stiffness = 280f), initialScale = 0.82f, transformOrigin = TransformOrigin(0.5f, 0.2f)) +
+                            androidx.compose.animation.slideInVertically(spring(dampingRatio = 0.68f, stiffness = 300f)) { -it / 6 }
                     ) togetherWith (
-                        fadeOut(tween(140, easing = FastOutSlowInEasing)) +
-                            scaleOut(tween(140), targetScale = 0.93f)
+                        fadeOut(tween(150, easing = FastOutSlowInEasing)) +
+                            scaleOut(tween(150), targetScale = 0.90f, transformOrigin = TransformOrigin(0.5f, 0.2f)) +
+                            androidx.compose.animation.slideOutVertically(tween(150)) { it / 8 }
+                    )
+                    switchingCompact && !s.reduceEffects -> (
+                        fadeIn(tween(240, easing = FastOutSlowInEasing)) +
+                            scaleIn(spring(dampingRatio = 0.58f, stiffness = 310f), initialScale = 0.72f)
+                    ) togetherWith (
+                        fadeOut(tween(130)) +
+                            scaleOut(tween(130), targetScale = 0.78f)
                     )
                     s.liquidExpand -> EnterTransition.None togetherWith ExitTransition.None
                     else -> classicChange(s)
@@ -1103,8 +1120,8 @@ private fun AnimatedVisibilityScope.liquidFlow(key: String, frames: Transition<F
     val zoom = !s.reduceEffects
     val blurDp = when {
         s.reduceEffects || !s.fxBlur -> 0f
-        s.hyperBlurMorph -> 22f
-        else -> 14f
+        s.hyperBlurMorph -> 28f
+        else -> 16f
     }
     return Modifier.layout { measurable, constraints ->
         val content = measurable.measure(constraints)
