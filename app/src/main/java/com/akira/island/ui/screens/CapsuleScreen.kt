@@ -1,4 +1,8 @@
 package com.akira.island.ui.screens
+import androidx.compose.ui.draw.clip
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.border
+import androidx.compose.foundation.background
 
 import com.akira.island.island.PreviewScene
 import androidx.compose.runtime.saveable.rememberSaveable
