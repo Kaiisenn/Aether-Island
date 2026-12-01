@@ -543,16 +543,18 @@ internal fun IslandRow(
                         val enter = if (s.reduceEffects) {
                             fadeIn(tween(150))
                         } else {
-                            fadeIn(tween(260, delayMillis = 30, easing = FastOutSlowInEasing)) +
-                                scaleIn(spring(dampingRatio = 0.60f, stiffness = 310f), initialScale = 0.76f)
+                            fadeIn(tween(280, delayMillis = 45, easing = FastOutSlowInEasing)) +
+                                scaleIn(spring(dampingRatio = 0.72f, stiffness = 300f), initialScale = 1.28f) +
+                                androidx.compose.animation.slideInVertically(spring(dampingRatio = 0.75f, stiffness = 300f)) { (it * 0.85f).toInt() }
                         }
                         val exit = if (s.reduceEffects) {
                             fadeOut(tween(90))
                         } else {
-                            fadeOut(tween(150, easing = FastOutSlowInEasing)) +
-                                scaleOut(tween(150), targetScale = 0.84f)
+                            fadeOut(tween(160, easing = FastOutSlowInEasing)) +
+                                scaleOut(tween(180, easing = FastOutSlowInEasing), targetScale = 1.32f) +
+                                androidx.compose.animation.slideOutVertically(tween(180, easing = FastOutSlowInEasing)) { (it * 0.9f).toInt() }
                         }
-                        (enter togetherWith exit).using(SizeTransform(clip = false) { _, _ -> islandSpec(s) })
+                        (enter togetherWith exit).using(SizeTransform(clip = false) { _, _ -> tween(240, easing = FastOutSlowInEasing) })
                     },
                     label = "detachedTopSwitch",
                 ) { alt ->
@@ -593,30 +595,30 @@ internal fun IslandRow(
 
 @Composable
 private fun SideBracket(isLeft: Boolean, s: IslandSettings) {
-    val bracketH = (s.height + 10).dp
+    val bracketH = (s.height - 6).dp.coerceAtLeast(18.dp)
     Canvas(
         modifier = Modifier
-            .padding(start = if (isLeft) 0.dp else 4.dp, end = if (isLeft) 4.dp else 0.dp)
-            .width(11.dp)
+            .padding(start = if (isLeft) 0.dp else 2.dp, end = if (isLeft) 2.dp else 0.dp)
+            .width(6.dp)
             .height(bracketH)
     ) {
-        val strokePx = 2.5.dp.toPx()
-        val arcW = size.width * 1.45f
+        val strokePx = 1.6.dp.toPx()
+        val arcW = size.width * 1.35f
         val arcH = size.height - strokePx
         val topLeftX = if (isLeft) strokePx else size.width - arcW - strokePx
         drawArc(
             color = Color.White.copy(alpha = 0.22f),
-            startAngle = if (isLeft) 115f else -65f,
-            sweepAngle = 130f,
+            startAngle = if (isLeft) 134f else -46f,
+            sweepAngle = 92f,
             useCenter = false,
             topLeft = Offset(topLeftX, strokePx / 2f),
             size = Size(arcW, arcH),
-            style = Stroke(width = strokePx * 2.1f, cap = StrokeCap.Round),
+            style = Stroke(width = strokePx * 1.9f, cap = StrokeCap.Round),
         )
         drawArc(
-            color = Color.White.copy(alpha = 0.80f),
-            startAngle = if (isLeft) 115f else -65f,
-            sweepAngle = 130f,
+            color = Color.White.copy(alpha = 0.85f),
+            startAngle = if (isLeft) 134f else -46f,
+            sweepAngle = 92f,
             useCenter = false,
             topLeft = Offset(topLeftX, strokePx / 2f),
             size = Size(arcW, arcH),
@@ -1078,26 +1080,34 @@ internal fun IslandBody(
                 val switchingCompact = !initialState.expanded && !targetState.expanded && initialState.key != targetState.key
                 val change = when {
                     switchingExpanded && !s.reduceEffects -> (
-                        fadeIn(tween(260, delayMillis = 25, easing = FastOutSlowInEasing)) +
-                            scaleIn(spring(dampingRatio = 0.58f, stiffness = 300f), initialScale = 0.80f)
+                        fadeIn(tween(290, delayMillis = 20, easing = FastOutSlowInEasing)) +
+                            scaleIn(spring(dampingRatio = 0.74f, stiffness = 310f), initialScale = 0.56f, transformOrigin = TransformOrigin(0.5f, 0.0f)) +
+                            androidx.compose.animation.slideInVertically(spring(dampingRatio = 0.76f, stiffness = 310f)) { -(it * 0.36f).toInt() }
                     ) togetherWith (
-                        fadeOut(tween(130, easing = FastOutSlowInEasing)) +
-                            scaleOut(tween(130), targetScale = 0.90f)
+                        fadeOut(tween(190, easing = FastOutSlowInEasing)) +
+                            scaleOut(tween(210, easing = FastOutSlowInEasing), targetScale = 0.58f, transformOrigin = TransformOrigin(0.5f, 0.0f)) +
+                            androidx.compose.animation.slideOutVertically(tween(210, easing = FastOutSlowInEasing)) { -(it * 0.34f).toInt() }
                     )
                     switchingCompact && !s.reduceEffects -> (
-                        fadeIn(tween(220, easing = FastOutSlowInEasing)) +
-                            scaleIn(spring(dampingRatio = 0.56f, stiffness = 320f), initialScale = 0.72f)
+                        fadeIn(tween(240, easing = FastOutSlowInEasing)) +
+                            scaleIn(spring(dampingRatio = 0.64f, stiffness = 330f), initialScale = 0.68f)
                     ) togetherWith (
-                        fadeOut(tween(120)) +
-                            scaleOut(tween(120), targetScale = 0.78f)
+                        fadeOut(tween(140)) +
+                            scaleOut(tween(140), targetScale = 0.74f)
                     )
                     s.liquidExpand -> EnterTransition.None togetherWith ExitTransition.None
                     else -> classicChange(s)
                 }
-                change.using(SizeTransform(clip = true) { _, _ -> islandSpec(s) })
+                change.using(SizeTransform(clip = !switchingExpanded) { _, _ -> islandSpec(s) })
             },
         ) { f ->
-            Box(if (s.liquidExpand) liquidFlow(f.key, frames, widths, s) else classicFlow(s)) {
+            val isDepthSwap = frames.currentState.expanded && frames.targetState.expanded && frames.currentState.key != frames.targetState.key
+            val contentMod = when {
+                isDepthSwap -> depthSwapFlow(f.key == frames.targetState.key, s)
+                s.liquidExpand -> liquidFlow(f.key, frames, widths, s)
+                else -> classicFlow(s)
+            }
+            Box(contentMod) {
                 if (f.expanded) {
                     ExpandedContent(f.act, s, lyrics, battery, expandedWidth)
                 } else {
@@ -1112,6 +1122,23 @@ internal fun IslandBody(
  * Прежнее перетекание, как в ролике: старое тает за 1/6 с, уменьшаясь, новое проявляется чуть позже
  * из 90% размера. Скорость — от «Длительности» (по умолчанию как в ролике).
  */
+@Composable
+private fun AnimatedVisibilityScope.depthSwapFlow(isIncoming: Boolean, s: IslandSettings): Modifier {
+    val blurCache = remember { BlurEffectCache() }
+    val progress = transition.animateFloat(
+        transitionSpec = { tween(280, easing = FastOutSlowInEasing) },
+        label = "depthSwapProgress",
+    ) { state ->
+        if (state == EnterExitState.Visible) 1f else 0f
+    }
+    val blurDp = if (s.reduceEffects || !s.fxBlur) 0f else (1f - progress.value) * (if (isIncoming) 26f else 22f)
+    return Modifier
+        .zIndex(if (isIncoming) 2f else 0f)
+        .graphicsLayer {
+            blurLayer(blurDp, blurCache)
+        }
+}
+
 private fun classicChange(s: IslandSettings): ContentTransform {
     val m = motionScale(s)
     val origin = TransformOrigin(0.5f, 0.3f)
@@ -1225,10 +1252,7 @@ private fun GraphicsLayerScope.blurLayer(dp: Float, cache: BlurEffectCache) {
 }
 
 private fun onTap(context: Context, act: Act, expanded: Boolean, s: IslandSettings) {
-    if (expanded) {
-        Controls.collapse()
-        return
-    }
+    if (expanded) Controls.collapse()
     if (s.tapAction == TapAction.SCROLL_TOP) {
         perform(context, s.tapAction, act)
         return
