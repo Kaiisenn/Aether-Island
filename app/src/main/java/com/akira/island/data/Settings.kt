@@ -31,6 +31,7 @@ enum class ExpandStyle(private val ru: String, private val en: String) {
     LIQUID_JELLY("Жидкое желе", "Liquid Jelly"),
     VELOCITY_STRETCH("Скоростной рывок", "Velocity Stretch"),
     IOS_FLUID("Плавный iOS", "iOS Fluid"),
+    CUSTOM("Своя анимация", "Custom Studio"),
     ;
 
     val title: String get() = tr(ru, en)
