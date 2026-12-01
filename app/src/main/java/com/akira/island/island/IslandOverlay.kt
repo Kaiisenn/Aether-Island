@@ -623,8 +623,10 @@ internal fun IslandBody(
             jellyY.animateTo(1f, rebound)
         }
     }
-    // Оттягивание вниз пальцем
+    // Оттягивание вниз пальцем + Squishy Jelly 2D rubber-band physics
     val pull = remember { Animatable(0f) }
+    val dragX = remember { Animatable(0f) }
+    val dragY = remember { Animatable(0f) }
 
     // Liquid Glass: при смене содержимого по стеклу пробегает блик, при наклоне телефона блики сдвигаются
     val tilt = IslandBus.glassTilt.collectAsState()
@@ -680,12 +682,77 @@ internal fun IslandBody(
     Box(
         Modifier
             .onGloballyPositioned { onBounds(it.boundsInWindow()) }
+            .pointerInput(s.expandStyle, s.reduceEffects, s.elasticity) {
+                val jellySpring = spring<Float>(
+                    dampingRatio = if (s.expandStyle == ExpandStyle.LIQUID_JELLY) 0.34f else 0.44f,
+                    stiffness = if (s.expandStyle == ExpandStyle.LIQUID_JELLY) 250f else 310f,
+                )
+                awaitPointerEventScope {
+                    var active = false
+                    var startPos = Offset.Zero
+                    var maxDist = 0f
+                    while (true) {
+                        val event = awaitPointerEvent(PointerEventPass.Initial)
+                        if (s.reduceEffects || s.elasticity == Elasticity.NONE) continue
+                        val change = event.changes.firstOrNull() ?: continue
+                        if (change.pressed) {
+                            if (!active) {
+                                active = true
+                                startPos = change.position
+                                maxDist = 0f
+                            }
+                            val dxPx = change.position.x - startPos.x
+                            val dyPx = change.position.y - startPos.y
+                            val dist = (if (dxPx < 0f) -dxPx else dxPx) + (if (dyPx < 0f) -dyPx else dyPx)
+                            if (dist > maxDist) maxDist = dist
+                            val tx = (dxPx.toDp().value * 0.28f).coerceIn(-22f, 22f)
+                            val ty = (dyPx.toDp().value * 0.34f).coerceIn(-14f, 34f)
+                            val pullNorm = (ty / 28f).coerceIn(-0.35f, 1.35f)
+                            launch { dragX.snapTo(tx) }
+                            launch { dragY.snapTo(ty) }
+                            launch { pull.snapTo(pullNorm) }
+                            if (s.liquidGlass && maxDist > 8f) {
+                                val sheenPos = (0.5f + (dxPx / 220f)).coerceIn(0.08f, 0.92f)
+                                launch { sheen.snapTo(sheenPos) }
+                            }
+                        } else if (active) {
+                            active = false
+                            launch { dragX.animateTo(0f, jellySpring) }
+                            launch { dragY.animateTo(0f, jellySpring) }
+                            launch { pull.animateTo(0f, jellySpring) }
+                            if (maxDist > 12f) {
+                                val wobbleAmp = (maxDist / 260f).coerceIn(0.04f, 0.14f)
+                                val wobbleSpring = spring<Float>(dampingRatio = 0.30f, stiffness = 235f)
+                                launch {
+                                    jellyX.animateTo(1f + wobbleAmp, tween(85))
+                                    jellyX.animateTo(1f, wobbleSpring)
+                                }
+                                launch {
+                                    jellyY.animateTo(1f - wobbleAmp * 0.85f, tween(85))
+                                    jellyY.animateTo(1f, wobbleSpring)
+                                }
+                                if (s.liquidGlass) {
+                                    launch {
+                                        sheen.animateTo(1f, tween(520))
+                                        sheen.snapTo(-1f)
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
             .graphicsLayer {
                 // Пасхалка: остров подпрыгивает в такт песни; оплата прошла — на миг подрастает
                 val bump = if (preview) 1f else Egg.bump() * PayFx.pop.floatValue
-                scaleX = jellyX.value * (1f + 0.03f * pull.value) * bump
-                scaleY = jellyY.value * (1f + 0.08f * pull.value) * bump
-                translationX = shake.value.dp.toPx()
+                val p = pull.value
+                val sideStretch = (if (dragX.value < 0f) -dragX.value else dragX.value) / 22f
+                val squishX = 1f - 0.055f * p + 0.085f * sideStretch
+                val squishY = 1f + 0.145f * p - 0.035f * sideStretch
+                scaleX = jellyX.value * squishX * bump
+                scaleY = jellyY.value * squishY * bump
+                translationX = (shake.value + dragX.value).dp.toPx()
+                translationY = dragY.value.dp.toPx()
                 transformOrigin = TransformOrigin(0.5f, 0f)
             }
             .onGloballyPositioned { backdropCoordinates[0] = it; reportBackdrop() }
