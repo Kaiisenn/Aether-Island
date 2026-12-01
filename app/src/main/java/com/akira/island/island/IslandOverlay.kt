@@ -469,7 +469,13 @@ internal fun IslandRow(
     val switchableActs = remember(allActs, primary.id) { allActs.filter { it.id != primary.id }.take(2) }
     val showDetachedTopRow = showExpanded && s.hyperBlurMorph && switchableActs.isNotEmpty()
 
-    androidx.compose.foundation.layout.Column(
+    val topCardOffset by animateDpAsState(
+        targetValue = if (showDetachedTopRow) 44.dp else 0.dp,
+        animationSpec = islandSpec(s),
+        label = "topCardOffset",
+    )
+
+    Box(
         Modifier
             .layout { measurable, constraints ->
                 val p = measurable.measure(constraints)
@@ -480,27 +486,54 @@ internal fun IslandRow(
             }
             .wrapContentSize(Alignment.TopCenter, unbounded = true)
             .padding(ISLAND_PAD_DP.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
+        contentAlignment = Alignment.TopCenter,
     ) {
+        Row(
+            modifier = Modifier.padding(top = topCardOffset),
+            verticalAlignment = Alignment.Top,
+        ) {
+            val left = s.bubbleSide == BubbleSide.LEFT
+            if (left) BubbleSlot(slot, bubbleVisible, bubbleAct, s, onBubbleBounds, left = true) else Spacer(Modifier.animatedWidth(slot))
+            IslandBody(primary, showExpanded, s, lyrics, battery, calibrating, onBodyBounds, onBackdropShape, onBackdropSampler)
+            if (left) Spacer(Modifier.animatedWidth(slot)) else BubbleSlot(slot, bubbleVisible, bubbleAct, s, onBubbleBounds, left = false)
+        }
+
         if (!showDetachedTopRow) {
             LaunchedEffect(Unit) { onBubbleBounds(Rect.Zero) }
         }
         AnimatedVisibility(
             visible = showDetachedTopRow,
+            modifier = Modifier.zIndex(2f),
             enter = if (s.reduceEffects) fadeIn() else scaleIn(islandSpec(s), initialScale = 0.72f) + fadeIn(tween(220, easing = FastOutSlowInEasing)),
-            exit = if (s.reduceEffects) fadeOut() else scaleOut(islandSpec(s), targetScale = 0.72f) + fadeOut(tween(140)),
+            exit = if (s.reduceEffects) fadeOut(tween(75)) else scaleOut(tween(95), targetScale = 0.78f) + fadeOut(tween(80)),
         ) {
             DisposableEffect(Unit) {
                 onDispose { onBubbleBounds(Rect.Zero) }
             }
-            Row(
-                modifier = Modifier
-                    .padding(bottom = 8.dp)
-                    .onGloballyPositioned { onBubbleBounds(it.boundsInWindow()) },
-                horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(8.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                switchableActs.forEach { alt ->
+            val topAlt = switchableActs.firstOrNull()
+            if (topAlt != null) {
+                AnimatedContent(
+                    targetState = topAlt,
+                    contentKey = { it.id },
+                    transitionSpec = {
+                        val enter = if (s.reduceEffects) {
+                            fadeIn(tween(150))
+                        } else {
+                            fadeIn(tween(240, easing = FastOutSlowInEasing)) +
+                                scaleIn(spring(dampingRatio = 0.72f, stiffness = 340f), initialScale = 0.82f) +
+                                androidx.compose.animation.slideInVertically(tween(220, easing = FastOutSlowInEasing)) { -it / 3 }
+                        }
+                        val exit = if (s.reduceEffects) {
+                            fadeOut(tween(90))
+                        } else {
+                            fadeOut(tween(140, easing = FastOutSlowInEasing)) +
+                                scaleOut(tween(140), targetScale = 0.85f) +
+                                androidx.compose.animation.slideOutVertically(tween(140)) { it / 3 }
+                        }
+                        (enter togetherWith exit).using(SizeTransform(clip = false) { _, _ -> islandSpec(s) })
+                    },
+                    label = "detachedTopSwitch",
+                ) { alt ->
                     val altLabel = when (alt) {
                         is Act.MediaA -> alt.m.title.ifBlank { "Musik" }
                         is Act.CallA -> "Panggilan"
@@ -514,6 +547,7 @@ internal fun IslandRow(
                     Row(
                         modifier = Modifier
                             .height(36.dp)
+                            .onGloballyPositioned { onBubbleBounds(it.boundsInWindow()) }
                             .clip(androidx.compose.foundation.shape.RoundedCornerShape(50))
                             .background(Color(0xEB0E121B), androidx.compose.foundation.shape.RoundedCornerShape(50))
                             .border(1.dp, Color.White.copy(alpha = 0.24f), androidx.compose.foundation.shape.RoundedCornerShape(50))
@@ -544,15 +578,6 @@ internal fun IslandRow(
                     }
                 }
             }
-        }
-        Row(
-            verticalAlignment = Alignment.Top,
-        ) {
-            // Пустое место с другой стороны уравновешивает пузырь, чтобы остров стоял над камерой
-            val left = s.bubbleSide == BubbleSide.LEFT
-            if (left) BubbleSlot(slot, bubbleVisible, bubbleAct, s, onBubbleBounds, left = true) else Spacer(Modifier.animatedWidth(slot))
-            IslandBody(primary, showExpanded, s, lyrics, battery, calibrating, onBodyBounds, onBackdropShape, onBackdropSampler)
-            if (left) Spacer(Modifier.animatedWidth(slot)) else BubbleSlot(slot, bubbleVisible, bubbleAct, s, onBubbleBounds, left = false)
         }
     }
 }
@@ -657,7 +682,7 @@ internal fun IslandBody(
     val jellyX = remember { Animatable(1f) }
     val jellyY = remember { Animatable(1f) }
     var firstRun by remember { mutableStateOf(true) }
-    LaunchedEffect(expanded) {
+    LaunchedEffect(expanded, primary.id) {
         if (firstRun) {
             firstRun = false
             return@LaunchedEffect
@@ -977,7 +1002,18 @@ internal fun IslandBody(
             contentAlignment = Alignment.TopCenter,
             contentKey = { it.key },
             transitionSpec = {
-                val change = if (s.liquidExpand) EnterTransition.None togetherWith ExitTransition.None else classicChange(s)
+                val switchingExpanded = initialState.expanded && targetState.expanded && initialState.key != targetState.key
+                val change = when {
+                    switchingExpanded && !s.reduceEffects -> (
+                        fadeIn(tween(260, delayMillis = 40, easing = FastOutSlowInEasing)) +
+                            scaleIn(spring(dampingRatio = 0.72f, stiffness = 320f), initialScale = 0.88f)
+                    ) togetherWith (
+                        fadeOut(tween(140, easing = FastOutSlowInEasing)) +
+                            scaleOut(tween(140), targetScale = 0.93f)
+                    )
+                    s.liquidExpand -> EnterTransition.None togetherWith ExitTransition.None
+                    else -> classicChange(s)
+                }
                 change.using(SizeTransform(clip = true) { _, _ -> islandSpec(s) })
             },
         ) { f ->
