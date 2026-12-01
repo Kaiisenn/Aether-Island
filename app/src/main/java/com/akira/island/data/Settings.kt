@@ -320,6 +320,7 @@ data class IslandSettings(
     val customDampingPercent: Int = 44,
     val customStretchPercent: Int = 110,
     val hyperBlurMorph: Boolean = true,
+    val sideBrackets: Boolean = true,
 
     // Эффекты — каждый можно выключить отдельно; «Уменьшить эффекты» выключает их все
     /** Содержимое острова перетекает с размытием (Android 12+) */
@@ -583,6 +584,7 @@ object SettingsRepo {
             customDampingPercent = d.customDampingPercent,
             customStretchPercent = d.customStretchPercent,
             hyperBlurMorph = d.hyperBlurMorph,
+            sideBrackets = d.sideBrackets,
         )
     }
 

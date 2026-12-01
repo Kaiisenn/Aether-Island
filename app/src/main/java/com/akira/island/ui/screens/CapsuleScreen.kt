@@ -227,6 +227,11 @@ fun AnimScreen(onBack: () -> Unit) {
                 tr("Плавное размытие при смене и раскрытии", "Smooth blur cross-morph when expanding or switching"),
                 s.hyperBlurMorph, color = Tile.Indigo,
             ) { v -> SettingsRepo.update { copy(hyperBlurMorph = v) } }
+            GroupToggle(
+                Pos.Middle, Icons.Rounded.Animation, tr("Скобки по бокам ( )", "Kurung Samping ( )"),
+                tr("Элементы ( и ) по краям острова", "Tampilkan elemen lengkung ( ) di samping kiri & kanan island"),
+                s.sideBrackets, color = Tile.Purple,
+            ) { v -> SettingsRepo.update { copy(sideBrackets = v) } }
             GroupItem(
                 Pos.Last, Icons.Rounded.Animation, tr("Своя анимация (Custom)", "Custom Animation Studio"),
                 if (s.expandStyle == ExpandStyle.CUSTOM) "Aktif · k=${s.customStiffness}, ζ=${s.customDampingPercent}%" else "Ketuk untuk mode Custom",
