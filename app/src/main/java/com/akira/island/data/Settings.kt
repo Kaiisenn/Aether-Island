@@ -30,7 +30,6 @@ enum class ExpandStyle(private val ru: String, private val en: String) {
     INSTANT("Без анимации", "No animation"),
     LIQUID_JELLY("Жидкое желе", "Liquid Jelly"),
     VELOCITY_STRETCH("Скоростной рывок", "Velocity Stretch"),
-    IMOTION("iMotion (Рекомендуется)", "iMotion (Ideal)"),
     IOS_FLUID("Плавный iOS", "iOS Fluid"),
     CUSTOM("Своя анимация", "Custom Studio"),
     ;

@@ -270,13 +270,13 @@ fun AnimScreen(onBack: () -> Unit) {
                     horizontalArrangement = Arrangement.spacedBy(6.dp),
                 ) {
                     val styles = listOf(
-                        ExpandStyle.IMOTION to "iMotion",
-                        ExpandStyle.IOS_FLUID to "Fluid",
-                        ExpandStyle.CLASSIC to "Classic",
-                        ExpandStyle.CUSTOM to "Custom",
+                        Triple(ExpandStyle.IOS_FLUID, true, "iMotion"),
+                        Triple(ExpandStyle.IOS_FLUID, false, "Fluid"),
+                        Triple(ExpandStyle.CLASSIC, false, "Classic"),
+                        Triple(ExpandStyle.CUSTOM, true, "Custom"),
                     )
-                    styles.forEach { (stItem, label) ->
-                        val active = s.expandStyle == stItem
+                    styles.forEach { (stItem, useBlurMorph, label) ->
+                        val active = s.expandStyle == stItem && (stItem != ExpandStyle.IOS_FLUID || s.hyperBlurMorph == useBlurMorph)
                         Box(
                             modifier = Modifier
                                 .weight(1f)
@@ -291,7 +291,7 @@ fun AnimScreen(onBack: () -> Unit) {
                                     SettingsRepo.update {
                                         copy(
                                             expandStyle = stItem,
-                                            hyperBlurMorph = stItem == ExpandStyle.IMOTION || stItem == ExpandStyle.IOS_FLUID || stItem == ExpandStyle.CUSTOM,
+                                            hyperBlurMorph = useBlurMorph,
                                             liquidExpand = stItem != ExpandStyle.CLASSIC,
                                         )
                                     }
