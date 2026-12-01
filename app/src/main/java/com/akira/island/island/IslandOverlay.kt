@@ -1,4 +1,7 @@
 package com.akira.island.island
+import androidx.compose.ui.unit.sp
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.height
 
 import android.content.Context
 import android.os.Build
@@ -479,29 +482,62 @@ internal fun IslandRow(
             .padding(ISLAND_PAD_DP.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
+        if (!showDetachedTopRow) {
+            LaunchedEffect(Unit) { onBubbleBounds(Rect.Zero) }
+        }
         AnimatedVisibility(
             visible = showDetachedTopRow,
-            enter = if (s.reduceEffects) fadeIn() else scaleIn(islandSpec(s), initialScale = 0.65f) + fadeIn(tween(220, easing = FastOutSlowInEasing)),
-            exit = if (s.reduceEffects) fadeOut() else scaleOut(islandSpec(s), targetScale = 0.65f) + fadeOut(tween(150)),
+            enter = if (s.reduceEffects) fadeIn() else scaleIn(islandSpec(s), initialScale = 0.72f) + fadeIn(tween(220, easing = FastOutSlowInEasing)),
+            exit = if (s.reduceEffects) fadeOut() else scaleOut(islandSpec(s), targetScale = 0.72f) + fadeOut(tween(140)),
         ) {
+            DisposableEffect(Unit) {
+                onDispose { onBubbleBounds(Rect.Zero) }
+            }
             Row(
-                modifier = Modifier.padding(bottom = 8.dp),
-                horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(10.dp),
+                modifier = Modifier
+                    .padding(bottom = 8.dp)
+                    .onGloballyPositioned { onBubbleBounds(it.boundsInWindow()) },
+                horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(8.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 switchableActs.forEach { alt ->
-                    Box(
+                    val altLabel = when (alt) {
+                        is Act.MediaA -> alt.m.title.ifBlank { "Musik" }
+                        is Act.CallA -> "Panggilan"
+                        is Act.NoticeA -> alt.n.title.ifBlank { "Notifikasi" }
+                        is Act.TorchA -> "Senter"
+                        is Act.PayA -> "Bayar"
+                        is Act.LiveA -> "Aktivitas"
+                        is Act.Idle -> "Timer & Info"
+                    }
+                    Row(
                         modifier = Modifier
+                            .height(36.dp)
                             .clip(androidx.compose.foundation.shape.RoundedCornerShape(50))
+                            .background(Color(0xEB0E121B), androidx.compose.foundation.shape.RoundedCornerShape(50))
+                            .border(1.dp, Color.White.copy(alpha = 0.24f), androidx.compose.foundation.shape.RoundedCornerShape(50))
                             .clickable(
                                 interactionSource = remember { MutableInteractionSource() },
                                 indication = null,
                             ) {
                                 haptic()
                                 IslandBus.focus.value = alt.id
+                                Controls.expand(alt.id)
                             }
+                            .padding(start = 4.dp, end = 12.dp),
+                        verticalAlignment = Alignment.CenterVertically,
                     ) {
                         Bubble(alt, s)
+                        Spacer(Modifier.width((s.cameraGap + 8).dp))
+                        androidx.compose.material3.Text(
+                            text = altLabel,
+                            color = Color.White,
+                            fontSize = 12.sp,
+                            fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                            modifier = Modifier.width(92.dp),
+                        )
                     }
                 }
             }
