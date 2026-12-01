@@ -461,10 +461,13 @@ internal fun IslandRow(
     onBackdropShape: ((BackdropGeometry) -> Unit)? = null,
     onBackdropSampler: (((() -> Unit)?) -> Unit)? = null,
 ) {
-    Row(
+    val haptic = rememberHaptic()
+    val allActs = LocalActivities.current
+    val switchableActs = remember(allActs, primary.id) { allActs.filter { it.id != primary.id }.take(2) }
+    val showDetachedTopRow = showExpanded && s.hyperBlurMorph && switchableActs.isNotEmpty()
+
+    androidx.compose.foundation.layout.Column(
         Modifier
-            // Сдвиг вбок — для камеры не по центру. Широкие плашки и раскрытый остров при этом не уезжают
-            // за край экрана: сдвиг не больше, чем позволяет их ширина, — аватар и текст остаются видны
             .layout { measurable, constraints ->
                 val p = measurable.measure(constraints)
                 layout(p.width, p.height) {
@@ -474,13 +477,44 @@ internal fun IslandRow(
             }
             .wrapContentSize(Alignment.TopCenter, unbounded = true)
             .padding(ISLAND_PAD_DP.dp),
-        verticalAlignment = Alignment.Top,
+        horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        // Пустое место с другой стороны уравновешивает пузырь, чтобы остров стоял над камерой
-        val left = s.bubbleSide == BubbleSide.LEFT
-        if (left) BubbleSlot(slot, bubbleVisible, bubbleAct, s, onBubbleBounds, left = true) else Spacer(Modifier.animatedWidth(slot))
-        IslandBody(primary, showExpanded, s, lyrics, battery, calibrating, onBodyBounds, onBackdropShape, onBackdropSampler)
-        if (left) Spacer(Modifier.animatedWidth(slot)) else BubbleSlot(slot, bubbleVisible, bubbleAct, s, onBubbleBounds, left = false)
+        AnimatedVisibility(
+            visible = showDetachedTopRow,
+            enter = if (s.reduceEffects) fadeIn() else scaleIn(islandSpec(s), initialScale = 0.65f) + fadeIn(tween(220, easing = FastOutSlowInEasing)),
+            exit = if (s.reduceEffects) fadeOut() else scaleOut(islandSpec(s), targetScale = 0.65f) + fadeOut(tween(150)),
+        ) {
+            Row(
+                modifier = Modifier.padding(bottom = 8.dp),
+                horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(10.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                switchableActs.forEach { alt ->
+                    Box(
+                        modifier = Modifier
+                            .clip(androidx.compose.foundation.shape.RoundedCornerShape(50))
+                            .clickable(
+                                interactionSource = remember { MutableInteractionSource() },
+                                indication = null,
+                            ) {
+                                haptic()
+                                IslandBus.focus.value = alt.id
+                            }
+                    ) {
+                        Bubble(alt, s)
+                    }
+                }
+            }
+        }
+        Row(
+            verticalAlignment = Alignment.Top,
+        ) {
+            // Пустое место с другой стороны уравновешивает пузырь, чтобы остров стоял над камерой
+            val left = s.bubbleSide == BubbleSide.LEFT
+            if (left) BubbleSlot(slot, bubbleVisible, bubbleAct, s, onBubbleBounds, left = true) else Spacer(Modifier.animatedWidth(slot))
+            IslandBody(primary, showExpanded, s, lyrics, battery, calibrating, onBodyBounds, onBackdropShape, onBackdropSampler)
+            if (left) Spacer(Modifier.animatedWidth(slot)) else BubbleSlot(slot, bubbleVisible, bubbleAct, s, onBubbleBounds, left = false)
+        }
     }
 }
 
@@ -871,7 +905,8 @@ internal fun IslandBody(
                                 haptic()
                                 Controls.hideIncomingCall()
                             }
-                            !isExpanded && !vertical && abs(dx) > side && settings.swipeActivities && activities.size > 1 -> {
+                            (!isExpanded || settings.hyperBlurMorph) && !vertical && abs(dx) > side && settings.swipeActivities && activities.size > 1 -> {
+                                haptic()
                                 val i = activities.indexOfFirst { it.id == act.id }.coerceAtLeast(0)
                                 val next = Math.floorMod(i + if (dx < 0) 1 else -1, activities.size)
                                 IslandBus.focus.value = activities[next].id
@@ -979,10 +1014,23 @@ private fun AnimatedVisibilityScope.liquidFlow(key: String, frames: Transition<F
     // 0 — содержимого ещё (или уже) нет, 1 — оно на месте; читается только при рисовании
     val presence = transition.animateFloat({ islandSpec(s) }, label = "presence") { if (it == EnterExitState.Visible) 1f else 0f }
     // Проявление и таяние — своя пружина, быстрее и без отскока: новое видно уже в начале хода
-    val fade = transition.animateFloat({ fadeSpec(s) }, label = "fade") { if (it == EnterExitState.Visible) 1f else 0f }
+    val fade = transition.animateFloat(
+        {
+            if (s.hyperBlurMorph && !s.reduceEffects && s.expandStyle != ExpandStyle.INSTANT) {
+                tween((250 * motionScale(s)).toInt(), easing = FastOutSlowInEasing)
+            } else {
+                fadeSpec(s)
+            }
+        },
+        label = "fade",
+    ) { if (it == EnterExitState.Visible) 1f else 0f }
     DisposableEffect(key) { onDispose { widths.remove(key) } }
     val zoom = !s.reduceEffects
-    val blurDp = if (s.reduceEffects || !s.fxBlur) 0f else 14f
+    val blurDp = when {
+        s.reduceEffects || !s.fxBlur -> 0f
+        s.hyperBlurMorph -> 22f
+        else -> 14f
+    }
     return Modifier.layout { measurable, constraints ->
         val content = measurable.measure(constraints)
         widths[key] = content.width
