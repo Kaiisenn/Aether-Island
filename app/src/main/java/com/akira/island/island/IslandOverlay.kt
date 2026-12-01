@@ -509,6 +509,7 @@ internal fun IslandRow(
                         is Act.PayA -> "Bayar"
                         is Act.LiveA -> "Aktivitas"
                         is Act.Idle -> "Timer & Info"
+                        else -> "Aktivitas"
                     }
                     Row(
                         modifier = Modifier
@@ -529,13 +530,15 @@ internal fun IslandRow(
                     ) {
                         Bubble(alt, s)
                         Spacer(Modifier.width((s.cameraGap + 8).dp))
-                        androidx.compose.material3.Text(
+                        androidx.compose.foundation.text.BasicText(
                             text = altLabel,
-                            color = Color.White,
-                            fontSize = 12.sp,
-                            fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold,
+                            style = androidx.compose.ui.text.TextStyle(
+                                color = Color.White,
+                                fontSize = 12.sp,
+                                fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold,
+                            ),
                             maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
+                            overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
                             modifier = Modifier.width(92.dp),
                         )
                     }
