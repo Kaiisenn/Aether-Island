@@ -30,6 +30,7 @@ enum class ExpandStyle(private val ru: String, private val en: String) {
     INSTANT("Без анимации", "No animation"),
     LIQUID_JELLY("Жидкое желе", "Liquid Jelly"),
     VELOCITY_STRETCH("Скоростной рывок", "Velocity Stretch"),
+    IMOTION("iMotion (Рекомендуется)", "iMotion (Ideal)"),
     IOS_FLUID("Плавный iOS", "iOS Fluid"),
     CUSTOM("Своя анимация", "Custom Studio"),
     ;
@@ -321,6 +322,8 @@ data class IslandSettings(
     val customStretchPercent: Int = 110,
     val hyperBlurMorph: Boolean = true,
     val sideBrackets: Boolean = true,
+    val customSpeedMultiplier: Float = 1.0f,
+    val pillGlow: Boolean = false,
 
     // Эффекты — каждый можно выключить отдельно; «Уменьшить эффекты» выключает их все
     /** Содержимое острова перетекает с размытием (Android 12+) */
@@ -585,6 +588,8 @@ object SettingsRepo {
             customStretchPercent = d.customStretchPercent,
             hyperBlurMorph = d.hyperBlurMorph,
             sideBrackets = d.sideBrackets,
+            customSpeedMultiplier = d.customSpeedMultiplier,
+            pillGlow = d.pillGlow,
         )
     }
 

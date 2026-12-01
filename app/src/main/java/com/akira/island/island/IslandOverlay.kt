@@ -543,18 +543,21 @@ internal fun IslandRow(
                         val enter = if (s.reduceEffects) {
                             fadeIn(tween(150))
                         } else {
-                            fadeIn(tween(280, delayMillis = 45, easing = FastOutSlowInEasing)) +
-                                scaleIn(spring(dampingRatio = 0.72f, stiffness = 300f), initialScale = 1.28f) +
-                                androidx.compose.animation.slideInVertically(spring(dampingRatio = 0.75f, stiffness = 300f)) { (it * 0.85f).toInt() }
+                            val m = motionScale(s).coerceIn(0.4f, 3.0f)
+                            val stiff = (195f / m).coerceIn(75f, 420f)
+                            fadeIn(tween((480 * m).toInt(), delayMillis = (55 * m).toInt(), easing = FastOutSlowInEasing)) +
+                                scaleIn(spring(dampingRatio = 0.80f, stiffness = stiff), initialScale = 1.26f) +
+                                androidx.compose.animation.slideInVertically(spring(dampingRatio = 0.82f, stiffness = stiff)) { (it * 0.85f).toInt() }
                         }
                         val exit = if (s.reduceEffects) {
                             fadeOut(tween(90))
                         } else {
-                            fadeOut(tween(160, easing = FastOutSlowInEasing)) +
-                                scaleOut(tween(180, easing = FastOutSlowInEasing), targetScale = 1.32f) +
-                                androidx.compose.animation.slideOutVertically(tween(180, easing = FastOutSlowInEasing)) { (it * 0.9f).toInt() }
+                            val m = motionScale(s).coerceIn(0.4f, 3.0f)
+                            fadeOut(tween((340 * m).toInt(), easing = FastOutSlowInEasing)) +
+                                scaleOut(tween((360 * m).toInt(), easing = FastOutSlowInEasing), targetScale = 1.30f) +
+                                androidx.compose.animation.slideOutVertically(tween((360 * m).toInt(), easing = FastOutSlowInEasing)) { (it * 0.9f).toInt() }
                         }
-                        (enter togetherWith exit).using(SizeTransform(clip = false) { _, _ -> tween(240, easing = FastOutSlowInEasing) })
+                        (enter togetherWith exit).using(SizeTransform(clip = false) { _, _ -> tween((440 * motionScale(s).coerceIn(0.4f, 3.0f)).toInt(), easing = FastOutSlowInEasing) })
                     },
                     label = "detachedTopSwitch",
                 ) { alt ->
@@ -595,34 +598,50 @@ internal fun IslandRow(
 
 @Composable
 private fun SideBracket(isLeft: Boolean, s: IslandSettings) {
-    val bracketH = (s.height - 6).dp.coerceAtLeast(18.dp)
+    val bracketH = (s.height - 4).dp.coerceAtLeast(20.dp)
+    val isLight = try {
+        s.toString().contains("LIGHT", ignoreCase = true)
+    } catch (_: Throwable) {
+        false
+    }
+    val glassBase = if (isLight) Color(0xD9F4F6FA) else Color(0xDF0A0D14)
+    val rimTop = if (isLight) Color.White.copy(alpha = 0.92f) else Color.White.copy(alpha = 0.68f)
+    val rimMid = if (isLight) Color(0xFF94A3B8).copy(alpha = 0.30f) else Color.White.copy(alpha = 0.14f)
+    val rimBot = if (isLight) Color.White.copy(alpha = 0.75f) else Color.White.copy(alpha = 0.44f)
+
     Canvas(
         modifier = Modifier
-            .padding(start = if (isLeft) 0.dp else 2.dp, end = if (isLeft) 2.dp else 0.dp)
-            .width(6.dp)
+            .padding(start = if (isLeft) 0.dp else 3.dp, end = if (isLeft) 3.dp else 0.dp)
+            .width(7.dp)
             .height(bracketH)
     ) {
-        val strokePx = 1.6.dp.toPx()
-        val arcW = size.width * 1.35f
-        val arcH = size.height - strokePx
-        val topLeftX = if (isLeft) strokePx else size.width - arcW - strokePx
+        val bodyStroke = 3.2.dp.toPx()
+        val rimStroke = 1.15.dp.toPx()
+        val arcW = size.width * 1.42f
+        val arcH = size.height - bodyStroke
+        val topLeftX = if (isLeft) bodyStroke * 0.6f else size.width - arcW - bodyStroke * 0.6f
+        val startAng = if (isLeft) 132f else -48f
+        val sweepAng = 96f
+
+        // Lapisan kaca gelap/terang mengikuti tema island
         drawArc(
-            color = Color.White.copy(alpha = 0.22f),
-            startAngle = if (isLeft) 134f else -46f,
-            sweepAngle = 92f,
+            color = glassBase,
+            startAngle = startAng,
+            sweepAngle = sweepAng,
             useCenter = false,
-            topLeft = Offset(topLeftX, strokePx / 2f),
+            topLeft = Offset(topLeftX, bodyStroke / 2f),
             size = Size(arcW, arcH),
-            style = Stroke(width = strokePx * 1.9f, cap = StrokeCap.Round),
+            style = Stroke(width = bodyStroke, cap = StrokeCap.Round),
         )
+        // Lapisan kilau refraksi Liquid Glass di atasnya
         drawArc(
-            color = Color.White.copy(alpha = 0.85f),
-            startAngle = if (isLeft) 134f else -46f,
-            sweepAngle = 92f,
+            brush = Brush.verticalGradient(listOf(rimTop, rimMid, rimBot)),
+            startAngle = startAng,
+            sweepAngle = sweepAng,
             useCenter = false,
-            topLeft = Offset(topLeftX, strokePx / 2f),
+            topLeft = Offset(topLeftX, bodyStroke / 2f),
             size = Size(arcW, arcH),
-            style = Stroke(width = strokePx, cap = StrokeCap.Round),
+            style = Stroke(width = rimStroke, cap = StrokeCap.Round),
         )
     }
 }
@@ -1079,15 +1098,21 @@ internal fun IslandBody(
                 val switchingExpanded = initialState.expanded && targetState.expanded && initialState.key != targetState.key
                 val switchingCompact = !initialState.expanded && !targetState.expanded && initialState.key != targetState.key
                 val change = when {
-                    switchingExpanded && !s.reduceEffects -> (
-                        fadeIn(tween(290, delayMillis = 20, easing = FastOutSlowInEasing)) +
-                            scaleIn(spring(dampingRatio = 0.74f, stiffness = 310f), initialScale = 0.56f, transformOrigin = TransformOrigin(0.5f, 0.0f)) +
-                            androidx.compose.animation.slideInVertically(spring(dampingRatio = 0.76f, stiffness = 310f)) { -(it * 0.36f).toInt() }
-                    ) togetherWith (
-                        fadeOut(tween(190, easing = FastOutSlowInEasing)) +
-                            scaleOut(tween(210, easing = FastOutSlowInEasing), targetScale = 0.58f, transformOrigin = TransformOrigin(0.5f, 0.0f)) +
-                            androidx.compose.animation.slideOutVertically(tween(210, easing = FastOutSlowInEasing)) { -(it * 0.34f).toInt() }
-                    )
+                    switchingExpanded && !s.reduceEffects -> {
+                        val m = motionScale(s).coerceIn(0.4f, 3.0f)
+                        val inMs = (500 * m).toInt()
+                        val outMs = (380 * m).toInt()
+                        val stiff = (195f / m).coerceIn(75f, 420f)
+                        (
+                            fadeIn(tween(inMs, delayMillis = (45 * m).toInt(), easing = FastOutSlowInEasing)) +
+                                scaleIn(spring(dampingRatio = 0.80f, stiffness = stiff), initialScale = 0.62f, transformOrigin = TransformOrigin(0.5f, 0.0f)) +
+                                androidx.compose.animation.slideInVertically(spring(dampingRatio = 0.82f, stiffness = stiff)) { -(it * 0.34f).toInt() }
+                        ) togetherWith (
+                            fadeOut(tween(outMs, easing = FastOutSlowInEasing)) +
+                                scaleOut(tween(outMs, easing = FastOutSlowInEasing), targetScale = 0.64f, transformOrigin = TransformOrigin(0.5f, 0.0f)) +
+                                androidx.compose.animation.slideOutVertically(tween(outMs, easing = FastOutSlowInEasing)) { -(it * 0.32f).toInt() }
+                        )
+                    }
                     switchingCompact && !s.reduceEffects -> (
                         fadeIn(tween(240, easing = FastOutSlowInEasing)) +
                             scaleIn(spring(dampingRatio = 0.64f, stiffness = 330f), initialScale = 0.68f)
@@ -1126,7 +1151,7 @@ internal fun IslandBody(
 private fun AnimatedVisibilityScope.depthSwapFlow(isIncoming: Boolean, s: IslandSettings): Modifier {
     val blurCache = remember { BlurEffectCache() }
     val progress = transition.animateFloat(
-        transitionSpec = { tween(280, easing = FastOutSlowInEasing) },
+        transitionSpec = { tween((480 * motionScale(s).coerceIn(0.4f, 3.0f)).toInt(), easing = FastOutSlowInEasing) },
         label = "depthSwapProgress",
     ) { state ->
         if (state == EnterExitState.Visible) 1f else 0f

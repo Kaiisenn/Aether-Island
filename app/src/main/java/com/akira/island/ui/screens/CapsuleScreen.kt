@@ -1,4 +1,16 @@
 package com.akira.island.ui.screens
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.draw.clip
+import androidx.compose.material3.Slider
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.border
+import androidx.compose.foundation.background
 
 import com.akira.island.island.PreviewScene
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -232,6 +244,130 @@ fun AnimScreen(onBack: () -> Unit) {
                 tr("Элементы ( и ) по краям острова", "Tampilkan elemen lengkung ( ) di samping kiri & kanan island"),
                 s.sideBrackets, color = Tile.Purple,
             ) { v -> SettingsRepo.update { copy(sideBrackets = v) } }
+            GroupToggle(
+                Pos.Middle, Icons.Rounded.Animation, tr("Свечение острова", "Efek Glow Island"),
+                tr("Подсветка вокруг капсулы", "Nyalakan atau matikan efek cahaya glow di pinggir island"),
+                s.pillGlow, color = Tile.Purple,
+            ) { v -> SettingsRepo.update { copy(pillGlow = v) } }
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 14.dp, vertical = 10.dp)
+                    .clip(RoundedCornerShape(18.dp))
+                    .background(Color.White.copy(alpha = 0.06f))
+                    .border(1.dp, Color.White.copy(alpha = 0.10f), RoundedCornerShape(18.dp))
+                    .padding(14.dp),
+            ) {
+                Text(
+                    text = "Gaya Animasi Island",
+                    color = Color.White,
+                    fontSize = 14.sp,
+                    fontWeight = FontWeight.SemiBold,
+                )
+                Spacer(Modifier.height(8.dp))
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                ) {
+                    val styles = listOf(
+                        ExpandStyle.IMOTION to "iMotion",
+                        ExpandStyle.IOS_FLUID to "Fluid",
+                        ExpandStyle.CLASSIC to "Classic",
+                        ExpandStyle.CUSTOM to "Custom",
+                    )
+                    styles.forEach { (stItem, label) ->
+                        val active = s.expandStyle == stItem
+                        Box(
+                            modifier = Modifier
+                                .weight(1f)
+                                .clip(RoundedCornerShape(50))
+                                .background(if (active) Color(0xFF6C63FF) else Color.White.copy(alpha = 0.08f))
+                                .border(
+                                    1.dp,
+                                    if (active) Color.White.copy(alpha = 0.45f) else Color.White.copy(alpha = 0.12f),
+                                    RoundedCornerShape(50),
+                                )
+                                .clickable {
+                                    SettingsRepo.update {
+                                        copy(
+                                            expandStyle = stItem,
+                                            hyperBlurMorph = stItem == ExpandStyle.IMOTION || stItem == ExpandStyle.IOS_FLUID || stItem == ExpandStyle.CUSTOM,
+                                            liquidExpand = stItem != ExpandStyle.CLASSIC,
+                                        )
+                                    }
+                                }
+                                .padding(vertical = 8.dp),
+                            contentAlignment = androidx.compose.ui.Alignment.Center,
+                        ) {
+                            Text(
+                                text = label,
+                                color = Color.White,
+                                fontSize = 12.sp,
+                                fontWeight = if (active) FontWeight.Bold else FontWeight.Medium,
+                            )
+                        }
+                    }
+                }
+                Spacer(Modifier.height(14.dp))
+                val speedLabel = when {
+                    s.customSpeedMultiplier >= 1.65f -> "0.5x (Lambat / Sinematik)"
+                    s.customSpeedMultiplier >= 1.25f -> "0.75x (Halus)"
+                    s.customSpeedMultiplier >= 0.90f -> "1.0x (Ideal iMotion)"
+                    else -> "1.4x (Cepat)"
+                }
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                ) {
+                    Text(
+                        text = "Kecepatan Pergantian",
+                        color = Color.White,
+                        fontSize = 14.sp,
+                        fontWeight = FontWeight.SemiBold,
+                    )
+                    Text(
+                        text = speedLabel,
+                        color = Color(0xFFA5B4FC),
+                        fontSize = 12.sp,
+                        fontWeight = FontWeight.SemiBold,
+                    )
+                }
+                Slider(
+                    value = s.customSpeedMultiplier.coerceIn(0.6f, 2.2f),
+                    onValueChange = { v -> SettingsRepo.update { copy(customSpeedMultiplier = v) } },
+                    valueRange = 0.6f..2.2f,
+                )
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                ) {
+                    val presets = listOf(
+                        1.85f to "0.5x",
+                        1.35f to "0.75x",
+                        1.05f to "1.0x Ideal",
+                        0.65f to "1.4x",
+                    )
+                    presets.forEach { (mult, pLabel) ->
+                        val isSel = kotlin.math.abs(s.customSpeedMultiplier - mult) < 0.12f
+                        Box(
+                            modifier = Modifier
+                                .weight(1f)
+                                .clip(RoundedCornerShape(50))
+                                .background(if (isSel) Color.White.copy(alpha = 0.22f) else Color.White.copy(alpha = 0.06f))
+                                .clickable { SettingsRepo.update { copy(customSpeedMultiplier = mult) } }
+                                .padding(vertical = 6.dp),
+                            contentAlignment = androidx.compose.ui.Alignment.Center,
+                        ) {
+                            Text(
+                                text = pLabel,
+                                color = Color.White,
+                                fontSize = 11.sp,
+                                fontWeight = FontWeight.Medium,
+                            )
+                        }
+                    }
+                }
+            }
             GroupItem(
                 Pos.Last, Icons.Rounded.Animation, tr("Своя анимация (Custom)", "Custom Animation Studio"),
                 if (s.expandStyle == ExpandStyle.CUSTOM) "Aktif · k=${s.customStiffness}, ζ=${s.customDampingPercent}%" else "Ketuk untuk mode Custom",
