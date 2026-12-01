@@ -489,7 +489,7 @@ internal fun IslandRow(
         contentAlignment = Alignment.TopCenter,
     ) {
         Row(
-            modifier = Modifier.padding(top = topCardOffset),
+            modifier = Modifier.padding(top = topCardOffset.coerceAtLeast(0.dp)),
             verticalAlignment = Alignment.Top,
         ) {
             val left = s.bubbleSide == BubbleSide.LEFT
@@ -530,7 +530,7 @@ internal fun IslandRow(
                                 scaleOut(tween(140), targetScale = 0.85f) +
                                 androidx.compose.animation.slideOutVertically(tween(140)) { it / 3 }
                         }
-                        (enter togetherWith exit).using(SizeTransform(clip = false) { _, _ -> islandSpec(s) })
+                        (enter togetherWith exit).using(SizeTransform(clip = false) { _, _ -> tween(220, easing = FastOutSlowInEasing) })
                     },
                     label = "detachedTopSwitch",
                 ) { alt ->
