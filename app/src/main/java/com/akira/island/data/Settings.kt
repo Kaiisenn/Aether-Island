@@ -314,6 +314,11 @@ data class IslandSettings(
     val elasticity: Elasticity = Elasticity.LOW,
     val reduceEffects: Boolean = false,
     val haptics: Boolean = true,
+    val squishyPercent: Int = 100,
+    val customStiffness: Int = 260,
+    val customDampingPercent: Int = 44,
+    val customStretchPercent: Int = 110,
+    val hyperBlurMorph: Boolean = true,
 
     // Эффекты — каждый можно выключить отдельно; «Уменьшить эффекты» выключает их все
     /** Содержимое острова перетекает с размытием (Android 12+) */
@@ -572,6 +577,11 @@ object SettingsRepo {
             liquidExpand = d.liquidExpand,
             elasticity = d.elasticity,
             reduceEffects = d.reduceEffects,
+            squishyPercent = d.squishyPercent,
+            customStiffness = d.customStiffness,
+            customDampingPercent = d.customDampingPercent,
+            customStretchPercent = d.customStretchPercent,
+            hyperBlurMorph = d.hyperBlurMorph,
         )
     }
 

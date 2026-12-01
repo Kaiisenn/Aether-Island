@@ -105,6 +105,10 @@ fun <T> islandSpec(s: IslandSettings): FiniteAnimationSpec<T> {
         ExpandStyle.LIQUID_JELLY -> spring(dampingRatio = (damping * 0.72f).coerceIn(0.30f, 0.85f), stiffness = animStiffness(s) * 0.82f)
         ExpandStyle.VELOCITY_STRETCH -> spring(dampingRatio = (damping * 0.84f).coerceIn(0.45f, 0.92f), stiffness = animStiffness(s) * 1.48f)
         ExpandStyle.IOS_FLUID -> spring(dampingRatio = 0.94f, stiffness = animStiffness(s) * 1.15f)
+        ExpandStyle.CUSTOM -> spring(
+            dampingRatio = (s.customDampingPercent / 100f).coerceIn(0.20f, 1.0f),
+            stiffness = s.customStiffness.toFloat().coerceIn(80f, 800f),
+        )
     }
 }
 

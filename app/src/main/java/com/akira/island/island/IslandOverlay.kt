@@ -589,9 +589,10 @@ internal fun IslandBody(
             firstRun = false
             return@LaunchedEffect
         }
-        val webStyles = setOf(ExpandStyle.FRUIT, ExpandStyle.LIQUID_JELLY, ExpandStyle.VELOCITY_STRETCH, ExpandStyle.IOS_FLUID)
+        val webStyles = setOf(ExpandStyle.FRUIT, ExpandStyle.LIQUID_JELLY, ExpandStyle.VELOCITY_STRETCH, ExpandStyle.IOS_FLUID, ExpandStyle.CUSTOM)
         if (s.expandStyle !in webStyles || s.reduceEffects || s.elasticity == Elasticity.NONE) return@LaunchedEffect
-        val (amp, launchMs, rebound) = when (s.expandStyle) {
+        val sqFactor = (s.squishyPercent / 100f).coerceIn(0f, 1.6f)
+        val (rawAmp, launchMs, rebound) = when (s.expandStyle) {
             ExpandStyle.LIQUID_JELLY -> Triple(
                 0.145f * (1.30f - s.elasticity.damping),
                 125,
@@ -607,12 +608,21 @@ internal fun IslandBody(
                 95,
                 spring<Float>(dampingRatio = 0.88f, stiffness = 330f)
             )
+            ExpandStyle.CUSTOM -> Triple(
+                0.13f * (s.customStretchPercent / 100f).coerceIn(0f, 1.8f),
+                95,
+                spring<Float>(
+                    dampingRatio = (s.customDampingPercent / 100f).coerceIn(0.20f, 0.95f),
+                    stiffness = s.customStiffness.toFloat().coerceIn(80f, 800f)
+                )
+            )
             else -> Triple(
                 0.07f * (1.25f - s.elasticity.damping),
                 110,
                 spring<Float>(dampingRatio = (s.elasticity.damping * 0.62f).coerceAtLeast(0.3f), stiffness = 260f)
             )
         }
+        val amp = rawAmp * sqFactor
         val dir = if (expanded) 1f else -1f
         launch {
             jellyX.animateTo(1f - amp * dir, tween(launchMs))
@@ -683,10 +693,19 @@ internal fun IslandBody(
     Box(
         Modifier
             .onGloballyPositioned { onBounds(it.boundsInWindow()) }
-            .pointerInput(s.expandStyle, s.reduceEffects, s.elasticity) {
+            .pointerInput(s.expandStyle, s.reduceEffects, s.elasticity, s.squishyPercent, s.customStiffness, s.customDampingPercent, s.customStretchPercent) {
+                val sqDrag = (s.squishyPercent / 100f).coerceIn(0f, 1.6f)
                 val jellySpring = spring<Float>(
-                    dampingRatio = if (s.expandStyle == ExpandStyle.LIQUID_JELLY) 0.34f else 0.44f,
-                    stiffness = if (s.expandStyle == ExpandStyle.LIQUID_JELLY) 250f else 310f,
+                    dampingRatio = when (s.expandStyle) {
+                        ExpandStyle.CUSTOM -> (s.customDampingPercent / 100f).coerceIn(0.20f, 0.95f)
+                        ExpandStyle.LIQUID_JELLY -> 0.34f
+                        else -> 0.44f
+                    },
+                    stiffness = when (s.expandStyle) {
+                        ExpandStyle.CUSTOM -> s.customStiffness.toFloat().coerceIn(80f, 800f)
+                        ExpandStyle.LIQUID_JELLY -> 250f
+                        else -> 310f
+                    },
                 )
                 awaitPointerEventScope {
                     var active = false
@@ -722,7 +741,7 @@ internal fun IslandBody(
                             jellyScope.launch { dragY.animateTo(0f, jellySpring) }
                             jellyScope.launch { pull.animateTo(0f, jellySpring) }
                             if (maxDist > 12f) {
-                                val wobbleAmp = (maxDist / 260f).coerceIn(0.04f, 0.14f)
+                                val wobbleAmp = ((maxDist / 260f).coerceIn(0.04f, 0.14f)) * sqDrag
                                 val wobbleSpring = spring<Float>(dampingRatio = 0.30f, stiffness = 235f)
                                 jellyScope.launch {
                                     jellyX.animateTo(1f + wobbleAmp, tween(85))
@@ -746,8 +765,9 @@ internal fun IslandBody(
             .graphicsLayer {
                 // Пасхалка: остров подпрыгивает в такт песни; оплата прошла — на миг подрастает
                 val bump = if (preview) 1f else Egg.bump() * PayFx.pop.floatValue
-                val p = pull.value
-                val sideStretch = (if (dragX.value < 0f) -dragX.value else dragX.value) / 22f
+                val sqGfx = (s.squishyPercent / 100f).coerceIn(0f, 1.6f)
+                val p = pull.value * sqGfx
+                val sideStretch = ((if (dragX.value < 0f) -dragX.value else dragX.value) / 22f) * sqGfx
                 val squishX = 1f - 0.055f * p + 0.085f * sideStretch
                 val squishY = 1f + 0.145f * p - 0.035f * sideStretch
                 scaleX = jellyX.value * squishX * bump

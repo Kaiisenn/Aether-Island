@@ -192,7 +192,7 @@ fun AnimScreen(onBack: () -> Unit) {
     val s by SettingsRepo.state.collectAsState()
     var styleDialog by remember { mutableStateOf(false) }
     var previewOpen by remember { mutableStateOf(false) }
-    LaunchedEffect(s.expandStyle, s.durationPercent, s.elasticity, s.liquidExpand, s.reduceEffects) {
+    LaunchedEffect(s.expandStyle, s.durationPercent, s.elasticity, s.liquidExpand, s.reduceEffects, s.squishyPercent, s.customStiffness, s.customDampingPercent, s.customStretchPercent) {
         previewOpen = false
         kotlinx.coroutines.delay(500)
         previewOpen = true
@@ -216,6 +216,39 @@ fun AnimScreen(onBack: () -> Unit) {
             GroupToggle(Pos.Last, Icons.Rounded.BlurOn, tr("Уменьшить эффекты", "Reduce effects"),
                 tr("Может быть полезно для не самых производительных устройств", "Can help on less powerful devices"),
                 s.reduceEffects, color = Tile.Gray) { v -> SettingsRepo.update { copy(reduceEffects = v) } }
+        }
+        Group {
+            GroupSlider(
+                Pos.First, Icons.Rounded.BubbleChart, tr("Желейность (Squishy)", "Squishy Jelly Intensity"),
+                value = s.squishyPercent.toFloat(), range = 0f..150f, label = "${s.squishyPercent}%", color = Tile.Purple,
+            ) { v -> SettingsRepo.update { copy(squishyPercent = v.toInt()) } }
+            GroupToggle(
+                Pos.Middle, Icons.Rounded.BlurOn, tr("HyperOS Blur Morph", "HyperOS / ColorOS Blur Morph"),
+                tr("Плавное размытие при смене и раскрытии", "Smooth blur cross-morph when expanding or switching"),
+                s.hyperBlurMorph, color = Tile.Indigo,
+            ) { v -> SettingsRepo.update { copy(hyperBlurMorph = v) } }
+            GroupItem(
+                Pos.Last, Icons.Rounded.Animation, tr("Своя анимация (Custom)", "Custom Animation Studio"),
+                if (s.expandStyle == ExpandStyle.CUSTOM) "Aktif · k=${s.customStiffness}, ζ=${s.customDampingPercent}%" else "Ketuk untuk mode Custom",
+                color = Tile.Teal,
+                onClick = { SettingsRepo.update { copy(expandStyle = ExpandStyle.CUSTOM) } }
+            )
+        }
+        if (s.expandStyle == ExpandStyle.CUSTOM) {
+            Group {
+                GroupSlider(
+                    Pos.First, Icons.Rounded.Speed, tr("Жёсткость пружины", "Custom Stiffness (Speed)"),
+                    value = s.customStiffness.toFloat(), range = 80f..700f, label = "${s.customStiffness}", color = Tile.Indigo,
+                ) { v -> SettingsRepo.update { copy(customStiffness = v.toInt()) } }
+                GroupSlider(
+                    Pos.Middle, Icons.Rounded.Animation, tr("Отскок / Демпфирование", "Custom Bounce (Damping)"),
+                    value = s.customDampingPercent.toFloat(), range = 20f..100f, label = "${s.customDampingPercent}%", color = Tile.Teal,
+                ) { v -> SettingsRepo.update { copy(customDampingPercent = v.toInt()) } }
+                GroupSlider(
+                    Pos.Last, Icons.Rounded.BubbleChart, tr("Растяжение желе", "Custom Jelly Stretch"),
+                    value = s.customStretchPercent.toFloat(), range = 0f..180f, label = "${s.customStretchPercent}%", color = Tile.Purple,
+                ) { v -> SettingsRepo.update { copy(customStretchPercent = v.toInt()) } }
+            }
         }
     }
 
