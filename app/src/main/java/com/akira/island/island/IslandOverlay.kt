@@ -995,7 +995,7 @@ internal fun IslandBody(
                             scope.launch { pull.snapTo((dy / (threshold * 3)).coerceIn(0f, 1f)) }
                         }
                         if (act is Act.NoticeA || act is Act.PayA) {
-                            scope.launch { dragX.snapTo((dx.toDp().value * 0.55f).coerceIn(-68f, 68f)) }
+                            scope.launch { dragX.snapTo((dx * 0.22f).coerceIn(-68f, 68f)) }
                         }
                     },
                 )
@@ -1014,12 +1014,10 @@ internal fun IslandBody(
                 val change = when {
                     switchingExpanded && !s.reduceEffects -> (
                         fadeIn(tween(280, delayMillis = 35, easing = FastOutSlowInEasing)) +
-                            scaleIn(spring(dampingRatio = 0.62f, stiffness = 280f), initialScale = 0.82f, transformOrigin = TransformOrigin(0.5f, 0.2f)) +
-                            androidx.compose.animation.slideInVertically(spring(dampingRatio = 0.68f, stiffness = 300f)) { -it / 6 }
+                            scaleIn(spring(dampingRatio = 0.62f, stiffness = 280f), initialScale = 0.82f)
                     ) togetherWith (
                         fadeOut(tween(150, easing = FastOutSlowInEasing)) +
-                            scaleOut(tween(150), targetScale = 0.90f, transformOrigin = TransformOrigin(0.5f, 0.2f)) +
-                            androidx.compose.animation.slideOutVertically(tween(150)) { it / 8 }
+                            scaleOut(tween(150), targetScale = 0.90f)
                     )
                     switchingCompact && !s.reduceEffects -> (
                         fadeIn(tween(240, easing = FastOutSlowInEasing)) +
