@@ -1,16 +1,4 @@
 package com.akira.island.ui.screens
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.draw.clip
-import androidx.compose.material3.Slider
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.border
-import androidx.compose.foundation.background
 
 import com.akira.island.island.PreviewScene
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -246,100 +234,104 @@ fun AnimScreen(onBack: () -> Unit) {
             ) { v -> SettingsRepo.update { copy(sideBrackets = v) } }
             GroupToggle(
                 Pos.Middle, Icons.Rounded.Animation, tr("Свечение острова", "Efek Glow Island"),
-                tr("Подсветка вокруг капсулы", "Nyalakan atau matikan efek cahaya glow di pinggir island"),
+                tr("Подсветка вокруг капсулы", "Nyalakan atau matikan cahaya glow di tepi island"),
                 s.pillGlow, color = Tile.Purple,
             ) { v -> SettingsRepo.update { copy(pillGlow = v) } }
-            Column(
+            androidx.compose.foundation.layout.Column(
                 modifier = Modifier
                     .fillMaxWidth()
                     .padding(horizontal = 14.dp, vertical = 10.dp)
-                    .clip(RoundedCornerShape(18.dp))
-                    .background(Color.White.copy(alpha = 0.06f))
-                    .border(1.dp, Color.White.copy(alpha = 0.10f), RoundedCornerShape(18.dp))
+                    .clip(androidx.compose.foundation.shape.RoundedCornerShape(18.dp))
+                    .background(androidx.compose.ui.graphics.Color.White.copy(alpha = 0.06f))
+                    .border(1.dp, androidx.compose.ui.graphics.Color.White.copy(alpha = 0.10f), androidx.compose.foundation.shape.RoundedCornerShape(18.dp))
                     .padding(14.dp),
             ) {
-                Text(
+                androidx.compose.material3.Text(
                     text = "Gaya Animasi Island",
-                    color = Color.White,
+                    color = androidx.compose.ui.graphics.Color.White,
                     fontSize = 14.sp,
-                    fontWeight = FontWeight.SemiBold,
+                    fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold,
                 )
-                Spacer(Modifier.height(8.dp))
-                Row(
+                androidx.compose.foundation.layout.Spacer(Modifier.height(8.dp))
+                androidx.compose.foundation.layout.Row(
                     modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(6.dp),
                 ) {
                     val styles = listOf(
                         Triple(ExpandStyle.IOS_FLUID, true, "iMotion"),
-                        Triple(ExpandStyle.IOS_FLUID, false, "Fluid"),
-                        Triple(ExpandStyle.CLASSIC, false, "Classic"),
+                        Triple(ExpandStyle.SPRING, false, "Fluid"),
+                        Triple(ExpandStyle.FRUIT, false, "Classic"),
                         Triple(ExpandStyle.CUSTOM, true, "Custom"),
                     )
                     styles.forEach { (stItem, useBlurMorph, label) ->
-                        val active = s.expandStyle == stItem && (stItem != ExpandStyle.IOS_FLUID || s.hyperBlurMorph == useBlurMorph)
-                        Box(
+                        val active = s.expandStyle == stItem && s.hyperBlurMorph == useBlurMorph
+                        androidx.compose.foundation.layout.Box(
                             modifier = Modifier
                                 .weight(1f)
-                                .clip(RoundedCornerShape(50))
-                                .background(if (active) Color(0xFF6C63FF) else Color.White.copy(alpha = 0.08f))
+                                .clip(androidx.compose.foundation.shape.RoundedCornerShape(50))
+                                .background(
+                                    if (active) androidx.compose.ui.graphics.Color(0xFF6C63FF)
+                                    else androidx.compose.ui.graphics.Color.White.copy(alpha = 0.08f)
+                                )
                                 .border(
                                     1.dp,
-                                    if (active) Color.White.copy(alpha = 0.45f) else Color.White.copy(alpha = 0.12f),
-                                    RoundedCornerShape(50),
+                                    if (active) androidx.compose.ui.graphics.Color.White.copy(alpha = 0.45f)
+                                    else androidx.compose.ui.graphics.Color.White.copy(alpha = 0.12f),
+                                    androidx.compose.foundation.shape.RoundedCornerShape(50),
                                 )
                                 .clickable {
                                     SettingsRepo.update {
                                         copy(
                                             expandStyle = stItem,
                                             hyperBlurMorph = useBlurMorph,
-                                            liquidExpand = stItem != ExpandStyle.CLASSIC,
+                                            liquidExpand = true,
                                         )
                                     }
                                 }
                                 .padding(vertical = 8.dp),
                             contentAlignment = androidx.compose.ui.Alignment.Center,
                         ) {
-                            Text(
+                            androidx.compose.material3.Text(
                                 text = label,
-                                color = Color.White,
+                                color = androidx.compose.ui.graphics.Color.White,
                                 fontSize = 12.sp,
-                                fontWeight = if (active) FontWeight.Bold else FontWeight.Medium,
+                                fontWeight = if (active) androidx.compose.ui.text.font.FontWeight.Bold else androidx.compose.ui.text.font.FontWeight.Medium,
                             )
                         }
                     }
                 }
-                Spacer(Modifier.height(14.dp))
+                androidx.compose.foundation.layout.Spacer(Modifier.height(14.dp))
                 val speedLabel = when {
-                    s.customSpeedMultiplier >= 1.65f -> "0.5x (Lambat / Sinematik)"
+                    s.customSpeedMultiplier >= 1.65f -> "0.5x (Lambat)"
                     s.customSpeedMultiplier >= 1.25f -> "0.75x (Halus)"
-                    s.customSpeedMultiplier >= 0.90f -> "1.0x (Ideal iMotion)"
+                    s.customSpeedMultiplier >= 0.90f -> "1.0x (Ideal)"
                     else -> "1.4x (Cepat)"
                 }
-                Row(
+                androidx.compose.foundation.layout.Row(
                     modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
+                    horizontalArrangement = androidx.compose.foundation.layout.Arrangement.SpaceBetween,
                 ) {
-                    Text(
+                    androidx.compose.material3.Text(
                         text = "Kecepatan Pergantian",
-                        color = Color.White,
+                        color = androidx.compose.ui.graphics.Color.White,
                         fontSize = 14.sp,
-                        fontWeight = FontWeight.SemiBold,
+                        fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold,
                     )
-                    Text(
+                    androidx.compose.material3.Text(
                         text = speedLabel,
-                        color = Color(0xFFA5B4FC),
+                        color = androidx.compose.ui.graphics.Color(0xFFA5B4FC),
                         fontSize = 12.sp,
-                        fontWeight = FontWeight.SemiBold,
+                        fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold,
                     )
                 }
-                Slider(
+                androidx.compose.material3.Slider(
                     value = s.customSpeedMultiplier.coerceIn(0.6f, 2.2f),
                     onValueChange = { v -> SettingsRepo.update { copy(customSpeedMultiplier = v) } },
                     valueRange = 0.6f..2.2f,
                 )
-                Row(
+                androidx.compose.foundation.layout.Row(
                     modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(6.dp),
                 ) {
                     val presets = listOf(
                         1.85f to "0.5x",
@@ -349,20 +341,23 @@ fun AnimScreen(onBack: () -> Unit) {
                     )
                     presets.forEach { (mult, pLabel) ->
                         val isSel = kotlin.math.abs(s.customSpeedMultiplier - mult) < 0.12f
-                        Box(
+                        androidx.compose.foundation.layout.Box(
                             modifier = Modifier
                                 .weight(1f)
-                                .clip(RoundedCornerShape(50))
-                                .background(if (isSel) Color.White.copy(alpha = 0.22f) else Color.White.copy(alpha = 0.06f))
+                                .clip(androidx.compose.foundation.shape.RoundedCornerShape(50))
+                                .background(
+                                    if (isSel) androidx.compose.ui.graphics.Color.White.copy(alpha = 0.22f)
+                                    else androidx.compose.ui.graphics.Color.White.copy(alpha = 0.06f)
+                                )
                                 .clickable { SettingsRepo.update { copy(customSpeedMultiplier = mult) } }
                                 .padding(vertical = 6.dp),
                             contentAlignment = androidx.compose.ui.Alignment.Center,
                         ) {
-                            Text(
+                            androidx.compose.material3.Text(
                                 text = pLabel,
-                                color = Color.White,
+                                color = androidx.compose.ui.graphics.Color.White,
                                 fontSize = 11.sp,
-                                fontWeight = FontWeight.Medium,
+                                fontWeight = androidx.compose.ui.text.font.FontWeight.Medium,
                             )
                         }
                     }

@@ -136,9 +136,9 @@ fun animStiffness(s: IslandSettings): Float {
 }
 
 /** Во сколько раз всё медленнее, чем в ролике: по ней же идут проявление содержимого и размытие. */
-fun motionScale(s: IslandSettings): Float = rawMotionScale(s) * s.customSpeedMultiplier
-
-private fun rawMotionScale(s: IslandSettings): Float = if (s.expandStyle == ExpandStyle.INSTANT) 0.5f else sqrt(VIDEO_STIFFNESS / animStiffness(s))
+fun motionScale(s: IslandSettings): Float = (
+    if (s.expandStyle == ExpandStyle.INSTANT) 0.5f else sqrt(VIDEO_STIFFNESS / animStiffness(s))
+) * s.customSpeedMultiplier
 
 /** Плавность из ролика: быстро в начале и долго мягко дотягивает (cubic-bezier 0.16, 1, 0.3, 1). */
 val ExpoOut = CubicBezierEasing(0.16f, 1f, 0.3f, 1f)
