@@ -28,6 +28,9 @@ enum class ExpandStyle(private val ru: String, private val en: String) {
     SPRING("Пружина", "Spring"),
     SMOOTH("Плавно", "Smooth"),
     INSTANT("Без анимации", "No animation"),
+    LIQUID_JELLY("Жидкое желе", "Liquid Jelly"),
+    VELOCITY_STRETCH("Скоростной рывок", "Velocity Stretch"),
+    IOS_FLUID("Плавный iOS", "iOS Fluid"),
     ;
 
     val title: String get() = tr(ru, en)

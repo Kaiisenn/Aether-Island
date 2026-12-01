@@ -18,7 +18,7 @@ object ShizukuTurboManager {
         else if (!isShizukuRunning()) _statusLog.value = "Buka aplikasi Shizuku dulu."
     }
     fun applyTecnoPova5ProPreset() {
-        SettingsRepo.update { copy(enabled=true,liquidGlass=true,backdropBlur=true,glassOpacity=74,glassBlurStrength=65,fxRate=FxRate.MAX,fxBlur=true,fxEqualizer=true,fxGlow=true,expandStyle=ExpandStyle.SPRING,liquidExpand=true,elasticity=Elasticity.MEDIUM,width=112,height=33,offsetX=0,offsetY=10,cameraGap=32,activeWidth=44,activeExtra=6,notch=false) }
+        SettingsRepo.update { copy(enabled=true,liquidGlass=true,backdropBlur=true,glassOpacity=74,glassBlurStrength=65,fxRate=FxRate.MAX,fxBlur=true,fxEqualizer=true,fxGlow=true,expandStyle=ExpandStyle.LIQUID_JELLY,liquidExpand=true,elasticity=Elasticity.MEDIUM,width=112,height=33,offsetX=0,offsetY=10,cameraGap=32,activeWidth=44,activeExtra=6,notch=false) }
         _statusLog.value = "Preset Liquid Glass 120Hz aktif."
     }
     suspend fun injectPrivilegedFixes(context: Context, animScale: Float = 1f, hideClock: Boolean = false): Boolean {

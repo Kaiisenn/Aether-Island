@@ -589,17 +589,37 @@ internal fun IslandBody(
             firstRun = false
             return@LaunchedEffect
         }
-        if (s.expandStyle != ExpandStyle.FRUIT || s.reduceEffects || s.elasticity == Elasticity.NONE) return@LaunchedEffect
-        val amp = 0.07f * (1.25f - s.elasticity.damping)
-        // Отскок затухает по «Упругости»: сильная — как раньше, слабая — почти без колебаний
-        val rebound = spring<Float>(dampingRatio = (s.elasticity.damping * 0.62f).coerceAtLeast(0.3f), stiffness = 260f)
+        val webStyles = setOf(ExpandStyle.FRUIT, ExpandStyle.LIQUID_JELLY, ExpandStyle.VELOCITY_STRETCH, ExpandStyle.IOS_FLUID)
+        if (s.expandStyle !in webStyles || s.reduceEffects || s.elasticity == Elasticity.NONE) return@LaunchedEffect
+        val (amp, launchMs, rebound) = when (s.expandStyle) {
+            ExpandStyle.LIQUID_JELLY -> Triple(
+                0.145f * (1.30f - s.elasticity.damping),
+                125,
+                spring<Float>(dampingRatio = (s.elasticity.damping * 0.46f).coerceAtLeast(0.24f), stiffness = 205f)
+            )
+            ExpandStyle.VELOCITY_STRETCH -> Triple(
+                0.125f * (1.28f - s.elasticity.damping),
+                72,
+                spring<Float>(dampingRatio = (s.elasticity.damping * 0.72f).coerceAtLeast(0.38f), stiffness = 430f)
+            )
+            ExpandStyle.IOS_FLUID -> Triple(
+                0.042f,
+                95,
+                spring<Float>(dampingRatio = 0.88f, stiffness = 330f)
+            )
+            else -> Triple(
+                0.07f * (1.25f - s.elasticity.damping),
+                110,
+                spring<Float>(dampingRatio = (s.elasticity.damping * 0.62f).coerceAtLeast(0.3f), stiffness = 260f)
+            )
+        }
         val dir = if (expanded) 1f else -1f
         launch {
-            jellyX.animateTo(1f - amp * dir, tween(110))
+            jellyX.animateTo(1f - amp * dir, tween(launchMs))
             jellyX.animateTo(1f, rebound)
         }
         launch {
-            jellyY.animateTo(1f + amp * dir, tween(110))
+            jellyY.animateTo(1f + amp * dir, tween(launchMs))
             jellyY.animateTo(1f, rebound)
         }
     }
