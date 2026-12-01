@@ -627,6 +627,7 @@ internal fun IslandBody(
     val pull = remember { Animatable(0f) }
     val dragX = remember { Animatable(0f) }
     val dragY = remember { Animatable(0f) }
+    val jellyScope = rememberCoroutineScope()
 
     // Liquid Glass: при смене содержимого по стеклу пробегает блик, при наклоне телефона блики сдвигаются
     val tilt = IslandBus.glassTilt.collectAsState()
@@ -708,31 +709,31 @@ internal fun IslandBody(
                             val tx = (dxPx.toDp().value * 0.28f).coerceIn(-22f, 22f)
                             val ty = (dyPx.toDp().value * 0.34f).coerceIn(-14f, 34f)
                             val pullNorm = (ty / 28f).coerceIn(-0.35f, 1.35f)
-                            launch { dragX.snapTo(tx) }
-                            launch { dragY.snapTo(ty) }
-                            launch { pull.snapTo(pullNorm) }
+                            jellyScope.launch { dragX.snapTo(tx) }
+                            jellyScope.launch { dragY.snapTo(ty) }
+                            jellyScope.launch { pull.snapTo(pullNorm) }
                             if (s.liquidGlass && maxDist > 8f) {
                                 val sheenPos = (0.5f + (dxPx / 220f)).coerceIn(0.08f, 0.92f)
-                                launch { sheen.snapTo(sheenPos) }
+                                jellyScope.launch { sheen.snapTo(sheenPos) }
                             }
                         } else if (active) {
                             active = false
-                            launch { dragX.animateTo(0f, jellySpring) }
-                            launch { dragY.animateTo(0f, jellySpring) }
-                            launch { pull.animateTo(0f, jellySpring) }
+                            jellyScope.launch { dragX.animateTo(0f, jellySpring) }
+                            jellyScope.launch { dragY.animateTo(0f, jellySpring) }
+                            jellyScope.launch { pull.animateTo(0f, jellySpring) }
                             if (maxDist > 12f) {
                                 val wobbleAmp = (maxDist / 260f).coerceIn(0.04f, 0.14f)
                                 val wobbleSpring = spring<Float>(dampingRatio = 0.30f, stiffness = 235f)
-                                launch {
+                                jellyScope.launch {
                                     jellyX.animateTo(1f + wobbleAmp, tween(85))
                                     jellyX.animateTo(1f, wobbleSpring)
                                 }
-                                launch {
+                                jellyScope.launch {
                                     jellyY.animateTo(1f - wobbleAmp * 0.85f, tween(85))
                                     jellyY.animateTo(1f, wobbleSpring)
                                 }
                                 if (s.liquidGlass) {
-                                    launch {
+                                    jellyScope.launch {
                                         sheen.animateTo(1f, tween(520))
                                         sheen.snapTo(-1f)
                                     }
