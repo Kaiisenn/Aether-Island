@@ -15,7 +15,7 @@ jobs:
           distribution: temurin
           java-version: "17"
       - uses: gradle/actions/setup-gradle@v4
-      - run: ./gradlew --no-daemon --max-workers=4 assembleDebug
+      - run: chmod +x gradlew && ./gradlew --no-daemon --max-workers=4 assembleDebug
       - uses: actions/upload-artifact@v4
         with:
           name: TecnoPova5Pro-DynamicIsland-APK
