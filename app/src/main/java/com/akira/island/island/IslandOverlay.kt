@@ -509,7 +509,12 @@ internal fun IslandRow(
                 SideBracket(isLeft = true, s = s)
             }
 
-            IslandBody(primary, showExpanded, s, lyrics, battery, calibrating, onBodyBounds, onBackdropShape, onBackdropSampler)
+            Box(contentAlignment = Alignment.TopCenter) {
+            Box(modifier = Modifier.aetherIslandEnhance(reduceEffects = s.reduceEffects)) {
+                IslandBody(primary, showExpanded, s, lyrics, battery, calibrating, onBodyBounds, onBackdropShape, onBackdropSampler)
+            }
+            AetherHudOverlay(reduceEffects = s.reduceEffects, modifier = Modifier.padding(top = 52.dp))
+        }
 
             AnimatedVisibility(
                 visible = s.sideBrackets && !showExpanded,

@@ -524,5 +524,7 @@ private fun TecnoPovaTurboCard(onRefresh: () -> Unit) {
         PillAction("Baterai Tanpa Batas") {
             Perms.requestDirectBatteryUnrestricted(context)
         }
-    }
+    
+        com.akira.island.island.AetherStudioSection()
+}
 }
