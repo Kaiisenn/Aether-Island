@@ -137,6 +137,7 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlin.math.abs
 import androidx.compose.animation.core.CubicBezierEasing
+import androidx.compose.animation.core.FiniteAnimationSpec
 import androidx.compose.animation.core.SpringSpec
 import kotlin.math.sin
 import kotlin.math.sqrt
@@ -791,13 +792,14 @@ internal fun IslandBody(
         val minBounceScale = if (expanded) 1f else (s.minimizeBouncePercent / 100f).coerceIn(0f, 1f)
         if (minBounceScale <= 0.01f) { jellyX.snapTo(1f); jellyY.snapTo(1f); return@LaunchedEffect }
         val sqFactor = (s.squishyPercent / 100f).coerceIn(0f, 1.6f) * minBounceScale
-        val (rawAmp, launchMs, rebound): Triple<Float, Int, SpringSpec<Float>> = when (s.expandStyle) {
+        val animCfg: Triple<Float, Int, SpringSpec<Float>> = when (s.expandStyle) {
             ExpandStyle.LIQUID_JELLY -> Triple(0.145f * (1.30f - s.elasticity.damping), 110, if (expanded) spring<Float>(dampingRatio = (s.elasticity.damping * 0.46f).coerceAtLeast(0.24f), stiffness = 205f) else minimizeFloatSpec(s))
             ExpandStyle.VELOCITY_STRETCH -> Triple(0.125f * (1.28f - s.elasticity.damping), 70, if (expanded) spring<Float>(dampingRatio = (s.elasticity.damping * 0.72f).coerceAtLeast(0.38f), stiffness = 430f) else minimizeFloatSpec(s))
             ExpandStyle.IOS_FLUID -> Triple(0.042f, 85, if (expanded) spring<Float>(dampingRatio = 0.88f, stiffness = 330f) else minimizeFloatSpec(s))
             ExpandStyle.CUSTOM -> Triple(0.13f * (s.customStretchPercent / 100f).coerceIn(0f, 1.8f), 90, if (expanded) spring<Float>(dampingRatio = (s.customDampingPercent / 100f).coerceIn(0.20f, 0.95f), stiffness = s.customStiffness.toFloat().coerceIn(80f, 800f)) else minimizeFloatSpec(s))
             else -> Triple(0.07f * (1.25f - s.elasticity.damping), 95, if (expanded) spring<Float>(dampingRatio = (s.elasticity.damping * 0.62f).coerceAtLeast(0.3f), stiffness = 260f) else minimizeFloatSpec(s))
         }
+        val (rawAmp, launchMs, rebound) = animCfg
         val amp = rawAmp * sqFactor; val dir = if (expanded) 1f else -1f
         launch { jellyX.animateTo(1f - amp * dir, tween(launchMs)); jellyX.animateTo(1f, rebound) }
         launch { jellyY.animateTo(1f + amp * dir, tween(launchMs)); jellyY.animateTo(1f, rebound) }
