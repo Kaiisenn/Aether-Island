@@ -988,7 +988,7 @@ internal fun IslandBody(
                 scaleY = jellyY.value * squishY * bump
                 translationX = (shake.value + dragX.value).dp.toPx()
                 translationY = dragY.value.dp.toPx()
-                transformOrigin = TransformOrigin(originX, 0f)
+                transformOrigin = TransformOrigin(0.5f, 0f)
             }
             .onGloballyPositioned { backdropCoordinates[0] = it; reportBackdrop() }
             .then(if (s.liquidGlass && !preview && onBackdropShape != null) Modifier.drawWithContent {
@@ -1325,7 +1325,7 @@ private fun AnimatedVisibilityScope.liquidFlow(key: String, frames: Transition<F
                     val k = (ow.toFloat() / content.width).coerceIn(0.25f, 3f)
                     scaleX = k + (1f - k) * p
                     scaleY = scaleX
-                    transformOrigin = TransformOrigin(0.5f, 0f)
+                    transformOrigin = TransformOrigin(originX, 0f)
                 }
                 // Размытие сильное в начале и сходит к концу хода, а не тянется до последнего кадра
                 val rest = (1f - p).coerceAtLeast(0f)
