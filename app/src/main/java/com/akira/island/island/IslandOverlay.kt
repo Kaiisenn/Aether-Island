@@ -50,6 +50,8 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.scaleIn
 import androidx.compose.animation.scaleOut
+import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -470,7 +472,9 @@ internal fun IslandRow(
     val haptic = rememberHaptic()
     val allActs = LocalActivities.current
     val switchableActs = remember(allActs, primary.id) { allActs.filter { it.id != primary.id }.take(2) }
-    val showDetachedTopRow = showExpanded && s.hyperBlurMorph && switchableActs.isNotEmpty()
+    val showDetachedTopRow = showExpanded && s.bubble && switchableActs.isNotEmpty()
+    var expandedFromBubble by remember { mutableStateOf(false) }
+    LaunchedEffect(showExpanded) { if (!showExpanded) expandedFromBubble = false }
 
     val conf = LocalConfiguration.current
     val expandedWidth = expandedWidth(conf.screenWidthDp.dp, s)
@@ -499,7 +503,7 @@ internal fun IslandRow(
             verticalAlignment = Alignment.CenterVertically,
         ) {
             val left = s.bubbleSide == BubbleSide.LEFT
-            if (left) BubbleSlot(slot, bubbleVisible, bubbleAct, s, onBubbleBounds, left = true) else Spacer(Modifier.animatedWidth(slot))
+            if (left) BubbleSlot(slot, bubbleVisible, bubbleAct, s, onBubbleBounds, left = true, onExpandFromBubble = { expandedFromBubble = true }) else Spacer(Modifier.animatedWidth(slot))
 
             AnimatedVisibility(
                 visible = s.sideBrackets && !showExpanded,
@@ -510,11 +514,11 @@ internal fun IslandRow(
             }
 
             Box(contentAlignment = Alignment.TopCenter) {
-            Box(modifier = Modifier.aetherIslandEnhance(reduceEffects = s.reduceEffects)) {
-                IslandBody(primary, showExpanded, s, lyrics, battery, calibrating, onBodyBounds, onBackdropShape, onBackdropSampler)
+                Box(modifier = Modifier.aetherIslandEnhance(reduceEffects = s.reduceEffects)) {
+                    IslandBody(primary, showExpanded, s, lyrics, battery, calibrating, onBodyBounds, onBackdropShape, onBackdropSampler, expandedFromBubble)
+                }
+                AetherHudOverlay(reduceEffects = s.reduceEffects, modifier = Modifier.padding(top = 52.dp))
             }
-            AetherHudOverlay(reduceEffects = s.reduceEffects, modifier = Modifier.padding(top = 52.dp))
-        }
 
             AnimatedVisibility(
                 visible = s.sideBrackets && !showExpanded,
@@ -524,7 +528,7 @@ internal fun IslandRow(
                 SideBracket(isLeft = false, s = s)
             }
 
-            if (left) Spacer(Modifier.animatedWidth(slot)) else BubbleSlot(slot, bubbleVisible, bubbleAct, s, onBubbleBounds, left = false)
+            if (left) Spacer(Modifier.animatedWidth(slot)) else BubbleSlot(slot, bubbleVisible, bubbleAct, s, onBubbleBounds, left = false, onExpandFromBubble = { expandedFromBubble = true })
         }
 
         if (!showDetachedTopRow) {
@@ -533,8 +537,8 @@ internal fun IslandRow(
         AnimatedVisibility(
             visible = showDetachedTopRow,
             modifier = Modifier.zIndex(2f),
-            enter = if (s.reduceEffects) fadeIn() else scaleIn(spring(dampingRatio = 0.62f, stiffness = 320f), initialScale = 0.72f) + fadeIn(tween(220, easing = FastOutSlowInEasing)),
-            exit = if (s.reduceEffects) fadeOut(tween(75)) else scaleOut(tween(95), targetScale = 0.78f) + fadeOut(tween(80)),
+            enter = if (s.reduceEffects) fadeIn(tween(120)) else fadeIn(tween(180, easing = FastOutSlowInEasing)) + scaleIn(spring(dampingRatio = 0.78f, stiffness = 380f), initialScale = 0.88f),
+            exit = if (s.reduceEffects) fadeOut(tween(80)) else fadeOut(tween(110)) + scaleOut(tween(120), targetScale = 0.88f),
         ) {
             DisposableEffect(Unit) {
                 onDispose { onBubbleBounds(Rect.Zero) }
@@ -545,24 +549,20 @@ internal fun IslandRow(
                     targetState = topAlt,
                     contentKey = { it.id },
                     transitionSpec = {
+                        val m = motionScale(s).coerceIn(0.4f, 3.0f)
                         val enter = if (s.reduceEffects) {
                             fadeIn(tween(150))
                         } else {
-                            val m = motionScale(s).coerceIn(0.4f, 3.0f)
-                            val stiff = (195f / m).coerceIn(75f, 420f)
-                            fadeIn(tween((480 * m).toInt(), delayMillis = (55 * m).toInt(), easing = FastOutSlowInEasing)) +
-                                scaleIn(spring(dampingRatio = 0.80f, stiffness = stiff), initialScale = 1.26f) +
-                                androidx.compose.animation.slideInVertically(spring(dampingRatio = 0.82f, stiffness = stiff)) { (it * 0.85f).toInt() }
+                            fadeIn(tween((280 * m).toInt(), delayMillis = (40 * m).toInt(), easing = FastOutSlowInEasing)) +
+                                scaleIn(spring(dampingRatio = 0.76f, stiffness = (340f / m).coerceIn(140f, 520f)), initialScale = 0.90f)
                         }
                         val exit = if (s.reduceEffects) {
                             fadeOut(tween(90))
                         } else {
-                            val m = motionScale(s).coerceIn(0.4f, 3.0f)
-                            fadeOut(tween((340 * m).toInt(), easing = FastOutSlowInEasing)) +
-                                scaleOut(tween((360 * m).toInt(), easing = FastOutSlowInEasing), targetScale = 1.30f) +
-                                androidx.compose.animation.slideOutVertically(tween((360 * m).toInt(), easing = FastOutSlowInEasing)) { (it * 0.9f).toInt() }
+                            fadeOut(tween((180 * m).toInt(), easing = FastOutSlowInEasing)) +
+                                scaleOut(tween((180 * m).toInt(), easing = FastOutSlowInEasing), targetScale = 0.90f)
                         }
-                        (enter togetherWith exit).using(SizeTransform(clip = false) { _, _ -> tween((440 * motionScale(s).coerceIn(0.4f, 3.0f)).toInt(), easing = FastOutSlowInEasing) })
+                        (enter togetherWith exit).using(SizeTransform(clip = true) { _, _ -> islandSpec(s) })
                     },
                     label = "detachedTopSwitch",
                 ) { alt ->
@@ -577,19 +577,22 @@ internal fun IslandRow(
                                 .height(topPillH)
                                 .onGloballyPositioned { onBubbleBounds(it.boundsInWindow()) }
                                 .clip(androidx.compose.foundation.shape.RoundedCornerShape(50))
-                                .background(Color(0xF2080A0F), androidx.compose.foundation.shape.RoundedCornerShape(50))
-                                .border(1.dp, Color.White.copy(alpha = 0.20f), androidx.compose.foundation.shape.RoundedCornerShape(50))
+                                .background(islandFill(s), androidx.compose.foundation.shape.RoundedCornerShape(50))
+                                .border(1.dp, Color.White.copy(alpha = 0.16f), androidx.compose.foundation.shape.RoundedCornerShape(50))
                                 .clickable(
                                     interactionSource = remember { MutableInteractionSource() },
                                     indication = null,
                                 ) {
                                     haptic()
+                                    expandedFromBubble = false
                                     IslandBus.focus.value = alt.id
                                     Controls.expand(alt.id)
                                 },
                             contentAlignment = Alignment.Center,
                         ) {
-                            CompactContent(alt, s, expandedWidth)
+                            Box(topPillSwapFlow(isIncoming = alt.id == topAlt.id, s = s)) {
+                                CompactContent(alt, s, expandedWidth)
+                            }
                         }
                         if (s.sideBrackets) {
                             SideBracket(isLeft = false, s = s)
@@ -664,7 +667,16 @@ private fun Modifier.animatedWidth(width: State<Dp>) = layout { measurable, cons
  * Отдельная функция: внутри Row подставился бы RowScope.AnimatedVisibility.
  */
 @Composable
-private fun BubbleSlot(slot: State<Dp>, visible: Boolean, act: Act?, s: IslandSettings, onBounds: (Rect) -> Unit, left: Boolean) {
+private fun BubbleSlot(
+    slot: State<Dp>,
+    visible: Boolean,
+    act: Act?,
+    s: IslandSettings,
+    onBounds: (Rect) -> Unit,
+    left: Boolean,
+    onExpandFromBubble: () -> Unit = {},
+) {
+    val haptic = rememberHaptic()
     LaunchedEffect(visible) { if (!visible) onBounds(Rect.Zero) }
     Box(
         Modifier
@@ -683,17 +695,43 @@ private fun BubbleSlot(slot: State<Dp>, visible: Boolean, act: Act?, s: IslandSe
             enter = if (s.reduceEffects) fadeIn() else scaleIn(islandSpec(s), initialScale = 0.4f, transformOrigin = drop) + fadeIn(tween(90)),
             exit = if (s.reduceEffects) fadeOut() else scaleOut(islandSpec(s), targetScale = 0.4f, transformOrigin = drop) + fadeOut(tween(120, delayMillis = 60)),
         ) {
-            if (act != null) Box(
-                Modifier
-                    .onGloballyPositioned { onBounds(if (visible) it.boundsInWindow() else Rect.Zero) }
-                    .clickable(
-                        interactionSource = remember { MutableInteractionSource() },
-                        indication = null,
-                    ) {
-                        IslandBus.focus.value = act.id
-                        Controls.expand(act.id)
-                    }
-            ) { Bubble(act, s) }
+            if (act != null) {
+                AnimatedContent(
+                    targetState = act,
+                    contentKey = { it.id },
+                    transitionSpec = {
+                        if (s.reduceEffects) {
+                            fadeIn(tween(120)) togetherWith fadeOut(tween(90))
+                        } else {
+                            val m = motionScale(s).coerceIn(0.4f, 3.0f)
+                            val ejectSpring = spring<Float>(dampingRatio = 0.62f, stiffness = (350f / m).coerceIn(140f, 520f))
+                            val ejectSlideSpring = spring<androidx.compose.ui.unit.IntOffset>(dampingRatio = 0.64f, stiffness = (350f / m).coerceIn(140f, 520f))
+                            val enter = slideInHorizontally(ejectSlideSpring) { if (left) it else -it } +
+                                scaleIn(ejectSpring, initialScale = 0.35f, transformOrigin = drop) +
+                                fadeIn(tween((160 * m).toInt(), delayMillis = (115 * m).toInt(), easing = FastOutSlowInEasing))
+                            val exit = slideOutHorizontally(tween((145 * m).toInt(), easing = FastOutSlowInEasing)) { if (left) it else -it } +
+                                scaleOut(tween((145 * m).toInt(), easing = FastOutSlowInEasing), targetScale = 0.35f, transformOrigin = drop) +
+                                fadeOut(tween((125 * m).toInt(), easing = FastOutSlowInEasing))
+                            (enter togetherWith exit).using(SizeTransform(clip = false))
+                        }
+                    },
+                    label = "bubbleSwap",
+                ) { currentAct ->
+                    Box(
+                        Modifier
+                            .onGloballyPositioned { onBounds(if (visible) it.boundsInWindow() else Rect.Zero) }
+                            .clickable(
+                                interactionSource = remember { MutableInteractionSource() },
+                                indication = null,
+                            ) {
+                                haptic()
+                                onExpandFromBubble()
+                                IslandBus.focus.value = currentAct.id
+                                Controls.expand(currentAct.id)
+                            }
+                    ) { Bubble(currentAct, s) }
+                }
+            }
         }
     }
 }
@@ -709,6 +747,7 @@ internal fun IslandBody(
     onBounds: (Rect) -> Unit,
     onBackdropShape: ((BackdropGeometry) -> Unit)? = null,
     onBackdropSampler: (((() -> Unit)?) -> Unit)? = null,
+    expandedFromBubble: Boolean = false,
 ) {
     val preview = LocalIslandPreview.current
     val context = LocalContext.current
@@ -949,7 +988,7 @@ internal fun IslandBody(
                 scaleY = jellyY.value * squishY * bump
                 translationX = (shake.value + dragX.value).dp.toPx()
                 translationY = dragY.value.dp.toPx()
-                transformOrigin = TransformOrigin(0.5f, 0f)
+                transformOrigin = TransformOrigin(originX, 0f)
             }
             .onGloballyPositioned { backdropCoordinates[0] = it; reportBackdrop() }
             .then(if (s.liquidGlass && !preview && onBackdropShape != null) Modifier.drawWithContent {
@@ -1064,7 +1103,7 @@ internal fun IslandBody(
                                 Controls.hideIncomingCall()
                                 if (isExpanded) Controls.collapse()
                             }
-                            (!isExpanded || settings.hyperBlurMorph) && !vertical && abs(dx) > side && settings.swipeActivities && activities.size > 1 -> {
+                            (!isExpanded || settings.bubble || settings.hyperBlurMorph) && !vertical && abs(dx) > side && settings.swipeActivities && activities.size > 1 -> {
                                 haptic()
                                 val i = activities.indexOfFirst { it.id == act.id }.coerceAtLeast(0)
                                 val next = Math.floorMod(i + if (dx < 0) 1 else -1, activities.size)
@@ -1096,45 +1135,54 @@ internal fun IslandBody(
         // без него — прежнее перетекание. Форма в обоих случаях меняется пружиной из «Раскрытия острова»
         val widths = remember { HashMap<String, Int>() }
         val frames = updateTransition(Frame(primary, expanded), label = "island")
+        val bubbleOriginX = if (expandedFromBubble) (if (s.bubbleSide == BubbleSide.LEFT) 0.18f else 0.82f) else 0.5f
         frames.AnimatedContent(
             contentAlignment = Alignment.TopCenter,
             contentKey = { it.key },
             transitionSpec = {
                 val switchingExpanded = initialState.expanded && targetState.expanded && initialState.key != targetState.key
                 val switchingCompact = !initialState.expanded && !targetState.expanded && initialState.key != targetState.key
+                val bubbleOnLeft = s.bubbleSide == BubbleSide.LEFT
                 val change = when {
                     switchingExpanded && !s.reduceEffects -> {
                         val m = motionScale(s).coerceIn(0.4f, 3.0f)
-                        val inMs = (500 * m).toInt()
-                        val outMs = (380 * m).toInt()
-                        val stiff = (195f / m).coerceIn(75f, 420f)
+                        val inMs = (340 * m).toInt()
+                        val outMs = (220 * m).toInt()
+                        val stiff = (280f / m).coerceIn(110f, 460f)
                         (
                             fadeIn(tween(inMs, delayMillis = (45 * m).toInt(), easing = FastOutSlowInEasing)) +
-                                scaleIn(spring(dampingRatio = 0.80f, stiffness = stiff), initialScale = 0.62f, transformOrigin = TransformOrigin(0.5f, 0.0f)) +
-                                androidx.compose.animation.slideInVertically(spring(dampingRatio = 0.82f, stiffness = stiff)) { -(it * 0.34f).toInt() }
+                                scaleIn(spring(dampingRatio = 0.82f, stiffness = stiff), initialScale = 0.88f, transformOrigin = TransformOrigin(0.5f, 0.0f))
                         ) togetherWith (
                             fadeOut(tween(outMs, easing = FastOutSlowInEasing)) +
-                                scaleOut(tween(outMs, easing = FastOutSlowInEasing), targetScale = 0.64f, transformOrigin = TransformOrigin(0.5f, 0.0f)) +
-                                androidx.compose.animation.slideOutVertically(tween(outMs, easing = FastOutSlowInEasing)) { -(it * 0.32f).toInt() }
+                                scaleOut(tween(outMs, easing = FastOutSlowInEasing), targetScale = 0.90f, transformOrigin = TransformOrigin(0.5f, 0.0f))
                         )
                     }
-                    switchingCompact && !s.reduceEffects -> (
-                        fadeIn(tween(240, easing = FastOutSlowInEasing)) +
-                            scaleIn(spring(dampingRatio = 0.64f, stiffness = 330f), initialScale = 0.68f)
-                    ) togetherWith (
-                        fadeOut(tween(140)) +
-                            scaleOut(tween(140), targetScale = 0.74f)
-                    )
+                    switchingCompact && !s.reduceEffects -> {
+                        val m = motionScale(s).coerceIn(0.4f, 3.0f)
+                        val inSpring = spring<Float>(dampingRatio = 0.72f, stiffness = (360f / m).coerceIn(150f, 520f))
+                        val slideSpring = spring<androidx.compose.ui.unit.IntOffset>(dampingRatio = 0.74f, stiffness = (360f / m).coerceIn(150f, 520f))
+                        (
+                            slideInHorizontally(slideSpring) { if (bubbleOnLeft) -(it * 0.30f).toInt() else (it * 0.30f).toInt() } +
+                                fadeIn(tween((240 * m).toInt(), delayMillis = (55 * m).toInt(), easing = FastOutSlowInEasing)) +
+                                scaleIn(inSpring, initialScale = 0.82f)
+                        ) togetherWith (
+                            slideOutHorizontally(tween((165 * m).toInt(), easing = FastOutSlowInEasing)) { if (bubbleOnLeft) -(it * 0.28f).toInt() else (it * 0.28f).toInt() } +
+                                fadeOut(tween((150 * m).toInt(), easing = FastOutSlowInEasing)) +
+                                scaleOut(tween((155 * m).toInt(), easing = FastOutSlowInEasing), targetScale = 0.84f)
+                        )
+                    }
                     s.liquidExpand -> EnterTransition.None togetherWith ExitTransition.None
                     else -> classicChange(s)
                 }
-                change.using(SizeTransform(clip = !switchingExpanded) { _, _ -> islandSpec(s) })
+                change.using(SizeTransform(clip = true) { _, _ -> islandSpec(s) })
             },
         ) { f ->
             val isDepthSwap = frames.currentState.expanded && frames.targetState.expanded && frames.currentState.key != frames.targetState.key
+            val isCompactSwap = !frames.currentState.expanded && !frames.targetState.expanded && frames.currentState.key != frames.targetState.key
             val contentMod = when {
                 isDepthSwap -> depthSwapFlow(f.key == frames.targetState.key, s)
-                s.liquidExpand -> liquidFlow(f.key, frames, widths, s)
+                isCompactSwap -> compactSwapFlow(f.key == frames.targetState.key, s)
+                s.liquidExpand -> liquidFlow(f.key, frames, widths, s, originX = bubbleOriginX)
                 else -> classicFlow(s)
             }
             Box(contentMod) {
@@ -1146,6 +1194,28 @@ internal fun IslandBody(
             }
         }
     }
+}
+
+@Composable
+private fun AnimatedVisibilityScope.topPillSwapFlow(isIncoming: Boolean, s: IslandSettings): Modifier {
+    val blurCache = remember { BlurEffectCache() }
+    val progress = transition.animateFloat(
+        transitionSpec = { tween((280 * motionScale(s).coerceIn(0.4f, 3.0f)).toInt(), easing = FastOutSlowInEasing) },
+        label = "topPillSwapProgress",
+    ) { state -> if (state == EnterExitState.Visible) 1f else 0f }
+    val blurDp = if (s.reduceEffects || !s.fxBlur) 0f else (1f - progress.value) * (if (isIncoming) 14f else 10f)
+    return Modifier.graphicsLayer { blurLayer(blurDp, blurCache) }
+}
+
+@Composable
+private fun AnimatedVisibilityScope.compactSwapFlow(isIncoming: Boolean, s: IslandSettings): Modifier {
+    val blurCache = remember { BlurEffectCache() }
+    val progress = transition.animateFloat(
+        transitionSpec = { tween((250 * motionScale(s).coerceIn(0.4f, 3.0f)).toInt(), easing = FastOutSlowInEasing) },
+        label = "compactSwapProgress",
+    ) { state -> if (state == EnterExitState.Visible) 1f else 0f }
+    val blurDp = if (s.reduceEffects || !s.fxBlur) 0f else (1f - progress.value) * (if (isIncoming) 12f else 9f)
+    return Modifier.graphicsLayer { blurLayer(blurDp, blurCache) }
 }
 
 /**
@@ -1215,7 +1285,7 @@ private fun AnimatedVisibilityScope.classicFlow(s: IslandSettings): Modifier {
  * поэтому содержимое не обгоняет форму и не отстаёт. [widths] — ширина каждого содержимого, запомненная при измерении.
  */
 @Composable
-private fun AnimatedVisibilityScope.liquidFlow(key: String, frames: Transition<Frame>, widths: HashMap<String, Int>, s: IslandSettings): Modifier {
+private fun AnimatedVisibilityScope.liquidFlow(key: String, frames: Transition<Frame>, widths: HashMap<String, Int>, s: IslandSettings, originX: Float = 0.5f): Modifier {
     val blurCache = remember { BlurEffectCache() }
     // «Другое» содержимое: для нового — прежнее, для уходящего — новое. Если на полпути направление
     // сменилось (раскрыли и тут же свернули), «другое» остаётся прежним — масштаб идёт дальше без скачка
