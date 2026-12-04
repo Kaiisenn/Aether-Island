@@ -463,7 +463,7 @@ private fun minimizeSpec(s: IslandSettings): SpringSpec<Float> {
     return spring(dampingRatio = damping, stiffness = stiff)
 }
 
-private fun <T> minimizeAnySpec(s: IslandSettings): SpringSpec<T> {
+private fun <T> minimizeAnySpec(s: IslandSettings): FiniteAnimationSpec<T> {
     val durScale = (s.minimizeDurationPercent / 100f).coerceIn(0.45f, 2.5f)
     val bounce = (s.minimizeBouncePercent / 100f).coerceIn(0f, 1f)
     val damping = (0.96f - 0.50f * bounce).coerceIn(0.42f, 0.98f)
