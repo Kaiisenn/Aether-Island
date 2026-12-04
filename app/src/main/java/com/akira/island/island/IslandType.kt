@@ -168,12 +168,10 @@ fun Rotated(degrees: Int, s: IslandSettings = IslandSettings(), expanded: Boolea
     val spd = (s.landscapeSwingSpeedPercent / 100f).coerceIn(0.45f, 2f)
     val bnc = (s.landscapeSwingBouncePercent / 100f).coerceIn(0f, 1f)
     val prog by animateFloatAsState(if (expanded) 1f else 0f, spring((0.95f - 0.45f * bnc).coerceIn(0.45f, 0.96f), (285f * spd).coerceIn(110f, 650f)), label = "land_swing")
-    var cW by remember { mutableFloatStateOf(0f) }
-    var cH by remember { mutableFloatStateOf(0f) }
     val pad = with(den) { 24.dp.toPx() }; val topOff = with(den) { s.topOffset.dp.toPx() }; val offX = with(den) { s.offsetX.dp.toPx() }
     val gapX = with(den) { s.landscapeCardOffsetX.dp.toPx() }; val topM = with(den) { 14.dp.toPx() }; val arcH = with(den) { 14.dp.toPx() }
-    val pLen = if (cW > 10f) cW else with(den) { 126.dp.toPx() }
-    val pThk = if (cH > 10f) cH else with(den) { s.height.dp.toPx() }
+    val pLen = with(den) { (s.height.coerceIn(24, 52) * 3.1f).coerceIn(84f, 148f).dp.toPx() }
+    val pThk = with(den) { s.height.coerceIn(24, 52).dp.toPx() }
     CompositionLocalProvider(LocalConfiguration provides portrait) {
         Box(Modifier) {
             if (s.landscapeAnchorPill && prog > 0.01f) {
@@ -189,8 +187,7 @@ fun Rotated(degrees: Int, s: IslandSettings = IslandSettings(), expanded: Boolea
             Layout(content) { ms, cs ->
                 val sw = cs.maxWidth.toFloat(); val sh = cs.maxHeight.toFloat()
                 val ps = ms.map { it.measure(Constraints(maxWidth = minOf(cs.maxWidth, cs.maxHeight), maxHeight = cs.maxHeight)) }
-                ps.firstOrNull()?.let { m -> if (!expanded && prog < 0.05f) { val wc = (m.width - 2f * pad).coerceAtLeast(36f); val hc = (m.height - 2f * pad).coerceAtLeast(24f); if (wc > 0f && hc > 0f) { cW = wc; cH = hc } } }
-                val thk = if (cH > 10f) cH else pThk
+                val thk = pThk
                 val ax = if (degrees < 0) topOff + thk / 2f else sw - topOff - thk / 2f
                 val ay = if (degrees < 0) sh / 2f - offX else sh / 2f + offX
                 val sRot = if (degrees < 0) -90f else 90f; val arc = sin(prog * PI).toFloat()
