@@ -525,6 +525,6 @@ private fun TecnoPovaTurboCard(onRefresh: () -> Unit) {
             Perms.requestDirectBatteryUnrestricted(context)
         }
     
-        com.akira.island.island.AetherStudioSection()
+        // AetherStudioSection removed
 }
 }

@@ -323,6 +323,8 @@ data class IslandSettings(
     val sideBrackets: Boolean = true,
     val customSpeedMultiplier: Float = 1.0f,
     val pillGlow: Boolean = false,
+    val minimizeDurationPercent: Int = 115,
+    val minimizeBouncePercent: Int = 20,
 
     // Эффекты — каждый можно выключить отдельно; «Уменьшить эффекты» выключает их все
     /** Содержимое острова перетекает с размытием (Android 12+) */
@@ -589,6 +591,8 @@ object SettingsRepo {
             sideBrackets = d.sideBrackets,
             customSpeedMultiplier = d.customSpeedMultiplier,
             pillGlow = d.pillGlow,
+            minimizeDurationPercent = d.minimizeDurationPercent,
+            minimizeBouncePercent = d.minimizeBouncePercent,
         )
     }
 

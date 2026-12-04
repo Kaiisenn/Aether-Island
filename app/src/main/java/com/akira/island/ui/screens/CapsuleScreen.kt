@@ -226,6 +226,14 @@ fun AnimScreen(onBack: () -> Unit) {
                 Pos.First, Icons.Rounded.BubbleChart, tr("Желейность (Squishy)", "Squishy Jelly Intensity"),
                 value = s.squishyPercent.toFloat(), range = 0f..150f, label = "${s.squishyPercent}%", color = Tile.Purple,
             ) { v -> SettingsRepo.update { copy(squishyPercent = v.toInt()) } }
+                        GroupSlider(
+                            Pos.Middle, Icons.Rounded.Speed, tr("Скорость сворачивания", "Kecepatan Minimize"),
+                            value = s.minimizeDurationPercent.toFloat(), range = 50f..200f, label = "${s.minimizeDurationPercent}%", color = Tile.Indigo,
+                        ) { v -> SettingsRepo.update { copy(minimizeDurationPercent = v.toInt()) } }
+                        GroupSlider(
+                            Pos.Middle, Icons.Rounded.Animation, tr("Отскок сворачивания", "Pantulan Minimize"),
+                            value = s.minimizeBouncePercent.toFloat(), range = 0f..100f, label = "${s.minimizeBouncePercent}%", color = Tile.Purple,
+                        ) { v -> SettingsRepo.update { copy(minimizeBouncePercent = v.toInt()) } }
             GroupToggle(
                 Pos.Middle, Icons.Rounded.BlurOn, tr("HyperOS Blur Morph", "HyperOS / ColorOS Blur Morph"),
                 tr("Плавное размытие при смене и раскрытии", "Smooth blur cross-morph when expanding or switching"),
