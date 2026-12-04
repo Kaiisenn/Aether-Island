@@ -738,7 +738,7 @@ internal fun IslandBody(
     val activities by rememberUpdatedState(LocalActivities.current); val scope = rememberCoroutineScope()
     val conf = LocalConfiguration.current; val density = LocalDensity.current
     val expandedWidth = expandedWidth(conf.screenWidthDp.dp, s); val h = s.height.dp
-    val activeAnimSpec = if (expanded) islandSpec<Dp>(s) else minimizeAnySpec<Dp>(s)
+    val activeAnimSpec = if (expanded) islandSpec<Dp>(s) else islandSpec<Dp>(s)
 
     val cornerDefault = when {
         expanded && (primary is Act.MediaA || primary is Act.TorchA) -> 46.dp
