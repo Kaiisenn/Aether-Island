@@ -137,6 +137,7 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlin.math.abs
 import androidx.compose.animation.core.CubicBezierEasing
+import androidx.compose.animation.core.SpringSpec
 import kotlin.math.sin
 import kotlin.math.sqrt
 
@@ -457,6 +458,21 @@ internal fun CameraWakeTarget(s: IslandSettings, onBounds: (Rect) -> Unit, onWak
 
 
 
+private fun minimizeFloatSpec(s: IslandSettings): SpringSpec<Float> {
+    val d = (s.minimizeDurationPercent / 100f).coerceIn(0.45f, 2.5f)
+    val b = (s.minimizeBouncePercent / 100f).coerceIn(0f, 1f)
+    return spring(dampingRatio = (0.96f - 0.50f * b).coerceIn(0.42f, 0.98f), stiffness = (255f / d).coerceIn(95f, 520f))
+}
+private fun minimizeDpSpec(s: IslandSettings): SpringSpec<Dp> {
+    val d = (s.minimizeDurationPercent / 100f).coerceIn(0.45f, 2.5f)
+    val b = (s.minimizeBouncePercent / 100f).coerceIn(0f, 1f)
+    return spring(dampingRatio = (0.96f - 0.50f * b).coerceIn(0.42f, 0.98f), stiffness = (255f / d).coerceIn(95f, 520f))
+}
+private fun minimizeSizeSpec(s: IslandSettings): SpringSpec<androidx.compose.ui.unit.IntSize> {
+    val d = (s.minimizeDurationPercent / 100f).coerceIn(0.45f, 2.5f)
+    val b = (s.minimizeBouncePercent / 100f).coerceIn(0f, 1f)
+    return spring(dampingRatio = (0.96f - 0.50f * b).coerceIn(0.42f, 0.98f), stiffness = (255f / d).coerceIn(95f, 520f))
+}
 @Composable
 internal fun IslandRow(
     slot: State<Dp>,
@@ -487,7 +503,7 @@ internal fun IslandRow(
     val shiftPx = with(density) { (topPillH + 10.dp).toPx() }
     val topCardOffset by animateDpAsState(
         targetValue = if (showDetachedTopRow) (topPillH + 10.dp) else 0.dp,
-        animationSpec = if (showDetachedTopRow) islandSpec(s) else islandSpec(s),
+        animationSpec = if (showDetachedTopRow) islandSpec(s) else minimizeDpSpec(s),
         label = "topCardOffset",
     )
 
@@ -560,7 +576,7 @@ internal fun IslandRow(
             visible = showDetachedTopRow,
             modifier = Modifier.zIndex(2f),
             enter = fadeIn(tween(160)) + scaleIn(spring(dampingRatio = 0.85f, stiffness = 340f), initialScale = if (expandedFromBubble) 1.0f else 0.90f),
-            exit = fadeOut(tween(120)) + scaleOut(spring(dampingRatio = 0.85f, stiffness = 340f), targetScale = 0.92f),
+            exit = fadeOut(tween(120)) + scaleOut(minimizeFloatSpec(s), targetScale = 0.92f),
         ) {
             DisposableEffect(Unit) { onDispose { onBubbleBounds(Rect.Zero) } }
             val topAlt = switchableActs.firstOrNull()
@@ -738,7 +754,7 @@ internal fun IslandBody(
     val activities by rememberUpdatedState(LocalActivities.current); val scope = rememberCoroutineScope()
     val conf = LocalConfiguration.current; val density = LocalDensity.current
     val expandedWidth = expandedWidth(conf.screenWidthDp.dp, s); val h = s.height.dp
-    val activeAnimSpec = if (expanded) islandSpec<Dp>(s) else islandSpec<Dp>(s)
+    val activeAnimSpec: FiniteAnimationSpec<Dp> = if (expanded) islandSpec(s) else minimizeDpSpec(s)
 
     val cornerDefault = when {
         expanded && (primary is Act.MediaA || primary is Act.TorchA) -> 46.dp
@@ -775,12 +791,12 @@ internal fun IslandBody(
         val minBounceScale = if (expanded) 1f else (s.minimizeBouncePercent / 100f).coerceIn(0f, 1f)
         if (minBounceScale <= 0.01f) { jellyX.snapTo(1f); jellyY.snapTo(1f); return@LaunchedEffect }
         val sqFactor = (s.squishyPercent / 100f).coerceIn(0f, 1.6f) * minBounceScale
-        val (rawAmp, launchMs, rebound) = when (s.expandStyle) {
-            ExpandStyle.LIQUID_JELLY -> Triple(0.145f * (1.30f - s.elasticity.damping), 110, if (expanded) spring(dampingRatio = (s.elasticity.damping * 0.46f).coerceAtLeast(0.24f), stiffness = 205f) else spring(dampingRatio = 0.85f, stiffness = 340f))
-            ExpandStyle.VELOCITY_STRETCH -> Triple(0.125f * (1.28f - s.elasticity.damping), 70, if (expanded) spring(dampingRatio = (s.elasticity.damping * 0.72f).coerceAtLeast(0.38f), stiffness = 430f) else spring(dampingRatio = 0.85f, stiffness = 340f))
-            ExpandStyle.IOS_FLUID -> Triple(0.042f, 85, if (expanded) spring(dampingRatio = 0.88f, stiffness = 330f) else spring(dampingRatio = 0.85f, stiffness = 340f))
-            ExpandStyle.CUSTOM -> Triple(0.13f * (s.customStretchPercent / 100f).coerceIn(0f, 1.8f), 90, if (expanded) spring(dampingRatio = (s.customDampingPercent / 100f).coerceIn(0.20f, 0.95f), stiffness = s.customStiffness.toFloat().coerceIn(80f, 800f)) else spring(dampingRatio = 0.85f, stiffness = 340f))
-            else -> Triple(0.07f * (1.25f - s.elasticity.damping), 95, if (expanded) spring(dampingRatio = (s.elasticity.damping * 0.62f).coerceAtLeast(0.3f), stiffness = 260f) else spring(dampingRatio = 0.85f, stiffness = 340f))
+        val (rawAmp, launchMs, rebound): Triple<Float, Int, SpringSpec<Float>> = when (s.expandStyle) {
+            ExpandStyle.LIQUID_JELLY -> Triple(0.145f * (1.30f - s.elasticity.damping), 110, if (expanded) spring<Float>(dampingRatio = (s.elasticity.damping * 0.46f).coerceAtLeast(0.24f), stiffness = 205f) else minimizeFloatSpec(s))
+            ExpandStyle.VELOCITY_STRETCH -> Triple(0.125f * (1.28f - s.elasticity.damping), 70, if (expanded) spring<Float>(dampingRatio = (s.elasticity.damping * 0.72f).coerceAtLeast(0.38f), stiffness = 430f) else minimizeFloatSpec(s))
+            ExpandStyle.IOS_FLUID -> Triple(0.042f, 85, if (expanded) spring<Float>(dampingRatio = 0.88f, stiffness = 330f) else minimizeFloatSpec(s))
+            ExpandStyle.CUSTOM -> Triple(0.13f * (s.customStretchPercent / 100f).coerceIn(0f, 1.8f), 90, if (expanded) spring<Float>(dampingRatio = (s.customDampingPercent / 100f).coerceIn(0.20f, 0.95f), stiffness = s.customStiffness.toFloat().coerceIn(80f, 800f)) else minimizeFloatSpec(s))
+            else -> Triple(0.07f * (1.25f - s.elasticity.damping), 95, if (expanded) spring<Float>(dampingRatio = (s.elasticity.damping * 0.62f).coerceAtLeast(0.3f), stiffness = 260f) else minimizeFloatSpec(s))
         }
         val amp = rawAmp * sqFactor; val dir = if (expanded) 1f else -1f
         launch { jellyX.animateTo(1f - amp * dir, tween(launchMs)); jellyX.animateTo(1f, rebound) }
@@ -922,7 +938,7 @@ internal fun IslandBody(
                         s.liquidExpand -> EnterTransition.None togetherWith ExitTransition.None
                         else -> classicChange(s)
                     }
-                    change.using(SizeTransform(clip = true) { _, _ -> if (isCollapsing) islandSpec(s) else islandSpec(s) })
+                    change.using(SizeTransform(clip = true) { _, _ -> if (isCollapsing) minimizeSizeSpec(s) else islandSpec(s) })
                 },
             ) { f ->
                 val contentMod = when { f.expanded -> Modifier; s.liquidExpand -> liquidFlow(f.key, frames, widths, s); else -> classicFlow(s) }
