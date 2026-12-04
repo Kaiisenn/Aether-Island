@@ -1,5 +1,19 @@
 package com.akira.island.ui.screens
 
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Slider
+import androidx.compose.material3.Switch
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.dp
+
 import com.akira.island.data.*
 import com.akira.island.island.PreviewScene
 
@@ -170,6 +184,7 @@ fun BehaviorScreen(onBack: () -> Unit) {
     val s by SettingsRepo.state.collectAsState()
     var collapseDialog by remember { mutableStateOf(false) }
     var landscapeDialog by remember { mutableStateOf(false) }
+    var landAnimDlg by remember { mutableStateOf(false) }
     var lockDialog by remember { mutableStateOf(false) }
     var emptyDialog by remember { mutableStateOf(false) }
     var idleHideDialog by remember { mutableStateOf(false) }
@@ -194,6 +209,7 @@ fun BehaviorScreen(onBack: () -> Unit) {
             // В играх и видео: спрятать, оставить над камерой (как на iPhone) или посередине сверху
             GroupItem(Pos.Middle, Icons.Rounded.ScreenRotation, tr("В альбомной ориентации", "In landscape"),
                 "${s.landscape.title} — ${s.landscape.hint}", color = Tile.Gray, onClick = { landscapeDialog = true })
+        if (s.landscape == LandscapeMode.CAMERA) GroupItem(Pos.Middle, Icons.Rounded.Tune, tr("Анимация поворота в альбомной ориентации", "Animasi & latar lanskap"), "${if (s.landscapeSwingExpand) "Ayun 0°" else "Statis"} • ${if (s.landscapeSolidBlack) "Hitam pekat" else "Kaca"} • ${s.landscapeSwingSpeedPercent}%", color = Tile.Blue, onClick = { landAnimDlg = true })
             GroupItem(Pos.Middle, Icons.Rounded.ScreenLockPortrait, tr("На экране блокировки", "On the lock screen"),
                 s.lockScreen.title, color = Tile.Indigo, onClick = { lockDialog = true })
             GroupItem(Pos.Last, Icons.Rounded.Apps, tr("Когда открыто приложение", "When its app is open"),
@@ -308,6 +324,27 @@ fun BehaviorScreen(onBack: () -> Unit) {
     if (idleHideDialog) {
         ChoiceDialog(tr("Автоскрытие пустого острова", "Auto-hide the idle island"), listOf(0, 5, 10, 20, 30, 60), s.idleHideSec, ::idleHideLabel,
             { v -> SettingsRepo.update { copy(idleHideSec = v) } }) { idleHideDialog = false }
+    }
+    if (landAnimDlg) {
+        AlertDialog(onDismissRequest = { landAnimDlg = false }, title = { Text("Animasi & Latar Lanskap") }, text = {
+            Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Row(Modifier.fillMaxWidth().clickable { SettingsRepo.update { copy(landscapeSwingExpand = !landscapeSwingExpand) } }, verticalAlignment = Alignment.CenterVertically) {
+                    Text("Ayun tegak saat dibuka (90° -> 0°)", Modifier.weight(1f)); Switch(s.landscapeSwingExpand, { v -> SettingsRepo.update { copy(landscapeSwingExpand = v) } })
+                }
+                Row(Modifier.fillMaxWidth().clickable { SettingsRepo.update { copy(landscapeAnchorPill = !landscapeAnchorPill) } }, verticalAlignment = Alignment.CenterVertically) {
+                    Text("Pil jangkar hitam di kamera", Modifier.weight(1f)); Switch(s.landscapeAnchorPill, { v -> SettingsRepo.update { copy(landscapeAnchorPill = v) } })
+                }
+                Row(Modifier.fillMaxWidth().clickable { SettingsRepo.update { copy(landscapeSolidBlack = !landscapeSolidBlack) } }, verticalAlignment = Alignment.CenterVertically) {
+                    Text("Latar hitam pekat solid (#000000)", Modifier.weight(1f)); Switch(s.landscapeSolidBlack, { v -> SettingsRepo.update { copy(landscapeSolidBlack = v) } })
+                }
+                Text("Kecepatan ayunan: ${s.landscapeSwingSpeedPercent}%", style = MaterialTheme.typography.bodySmall)
+                Slider(s.landscapeSwingSpeedPercent.toFloat(), { v -> SettingsRepo.update { copy(landscapeSwingSpeedPercent = v.toInt()) } }, valueRange = 50f..180f)
+                Text("Pantulan ayunan: ${s.landscapeSwingBouncePercent}%", style = MaterialTheme.typography.bodySmall)
+                Slider(s.landscapeSwingBouncePercent.toFloat(), { v -> SettingsRepo.update { copy(landscapeSwingBouncePercent = v.toInt()) } }, valueRange = 0f..100f)
+                Text("Jarak kartu dari kamera: ${s.landscapeCardOffsetX} dp", style = MaterialTheme.typography.bodySmall)
+                Slider(s.landscapeCardOffsetX.toFloat(), { v -> SettingsRepo.update { copy(landscapeCardOffsetX = v.toInt()) } }, valueRange = 0f..80f)
+            }
+        }, confirmButton = { TextButton(onClick = { landAnimDlg = false }) { Text("Tutup") } })
     }
     if (landscapeDialog) {
         ChoiceDialog(tr("В альбомной ориентации", "In landscape"), LandscapeMode.entries, s.landscape, { "${it.title} — ${it.hint}" },

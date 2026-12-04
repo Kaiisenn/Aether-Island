@@ -1,5 +1,7 @@
 package com.akira.island.island
 
+import com.akira.island.core.IslandBus
+
 import androidx.compose.foundation.background
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -23,8 +25,9 @@ fun Modifier.islandSurface(
     sheen: () -> Float = { -1f },
 ): Modifier {
     val outline = s.resolveOutline(card)
-    val base = Color(if (card && s.expandedColorEnabled) s.expandedColor else s.color)
-    val fill = base.copy(alpha = base.alpha * s.islandOpacity.coerceIn(20, 100) / 100f)
+    val solidL = s.landscapeSolidBlack && IslandBus.landscape.value
+    val base = if (solidL) Color.Black else Color(if (card && s.expandedColorEnabled) s.expandedColor else s.color)
+    val fill = if (solidL) Color.Black else base.copy(alpha = base.alpha * s.islandOpacity.coerceIn(20, 100) / 100f)
     val color = (if (outline.fromActivity) accent ?: Color(outline.color) else Color(outline.color)).let {
         it.copy(alpha = it.alpha * outline.opacity / 100f)
     }
@@ -37,7 +40,7 @@ fun Modifier.islandSurface(
     return this
         .then(shadow)
         .clip(shape)
-        .then(if (s.liquidGlass) Modifier.glassSurface(shape, base, s.glassOpacity / 100f,
+        .then(if (s.liquidGlass && !solidL) Modifier.glassSurface(shape, base, s.glassOpacity / 100f,
             tilt = { if (s.reduceEffects) GlassTilt.Zero else tilt() },
             sheen = { if (s.reduceEffects) -1f else sheen() }) else Modifier.background(fill))
         .then(if (s.bottomGradient > 0) Modifier.background(Brush.verticalGradient(listOf(Color.Transparent, Color.Black.copy(alpha = s.bottomGradient.coerceIn(0, 80) / 100f)))) else Modifier)

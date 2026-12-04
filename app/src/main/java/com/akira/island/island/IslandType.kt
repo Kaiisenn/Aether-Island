@@ -1,5 +1,19 @@
 package com.akira.island.island
 
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.spring
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.unit.dp
+import kotlin.math.PI
+import kotlin.math.roundToInt
+import kotlin.math.sin
+
 import android.content.Context
 import android.content.res.Configuration
 import android.graphics.Typeface
@@ -137,39 +151,56 @@ fun Scaled(percent: Int, content: @Composable () -> Unit) {
  * касаний Compose пересчитывает с поворотом сам.
  */
 @Composable
-fun Rotated(degrees: Int, content: @Composable () -> Unit) {
-    if (degrees == 0) {
-        content()
-        return
-    }
+fun Rotated(degrees: Int, s: IslandSettings = IslandSettings(), expanded: Boolean = false, content: @Composable () -> Unit) {
+    if (degrees == 0) { content(); return }
     val conf = LocalConfiguration.current
-    // Ширина экрана для острова — как в портрете: раскрытый остров и уведомления не растягиваются на всю альбомную ширину
-    val portrait = remember(conf) {
-        Configuration(conf).apply {
-            val w = screenWidthDp
-            screenWidthDp = screenHeightDp
-            screenHeightDp = w
-            orientation = Configuration.ORIENTATION_PORTRAIT
-        }
+    val portrait = remember(conf) { Configuration(conf).apply { val w = screenWidthDp; screenWidthDp = screenHeightDp; screenHeightDp = w; orientation = Configuration.ORIENTATION_PORTRAIT } }
+    if (!s.landscapeSwingExpand) {
+        CompositionLocalProvider(LocalConfiguration provides portrait) {
+            Layout(content) { ms, cs ->
+                val along = cs.maxHeight; val inward = cs.maxWidth
+                val ps = ms.map { it.measure(Constraints.fixed(along, inward)) }
+                layout(cs.maxWidth, cs.maxHeight) { ps.forEach { p -> if (degrees < 0) p.placeWithLayer(0, along) { rotationZ = -90f; transformOrigin = TransformOrigin(0f, 0f) } else p.placeWithLayer(inward, 0) { rotationZ = 90f; transformOrigin = TransformOrigin(0f, 0f) } } }
+            }
+        }; return
     }
+    val den = LocalDensity.current
+    val spd = (s.landscapeSwingSpeedPercent / 100f).coerceIn(0.45f, 2f)
+    val bnc = (s.landscapeSwingBouncePercent / 100f).coerceIn(0f, 1f)
+    val prog by animateFloatAsState(if (expanded) 1f else 0f, spring((0.95f - 0.45f * bnc).coerceIn(0.45f, 0.96f), (285f * spd).coerceIn(110f, 650f)), label = "land_swing")
+    var cW by remember { mutableFloatStateOf(0f) }
+    var cH by remember { mutableFloatStateOf(0f) }
+    val pad = with(den) { 24.dp.toPx() }; val topOff = with(den) { s.topOffset.dp.toPx() }; val offX = with(den) { s.offsetX.dp.toPx() }
+    val gapX = with(den) { s.landscapeCardOffsetX.dp.toPx() }; val topM = with(den) { 14.dp.toPx() }; val arcH = with(den) { 14.dp.toPx() }
+    val pLen = if (cW > 10f) cW else with(den) { 126.dp.toPx() }
+    val pThk = if (cH > 10f) cH else with(den) { s.height.dp.toPx() }
     CompositionLocalProvider(LocalConfiguration provides portrait) {
-        Layout(content) { measurables, constraints ->
-            // Вдоль края с камерой — ширина «портретного» острова, от края внутрь — высота его окна
-            val along = constraints.maxHeight
-            val inward = constraints.maxWidth
-            val placeables = measurables.map { it.measure(Constraints.fixed(along, inward)) }
-            layout(constraints.maxWidth, constraints.maxHeight) {
-                placeables.forEach { p ->
-                    if (degrees < 0) {
-                        p.placeWithLayer(0, along) {
-                            rotationZ = -90f
-                            transformOrigin = TransformOrigin(0f, 0f)
-                        }
-                    } else {
-                        p.placeWithLayer(inward, 0) {
-                            rotationZ = 90f
-                            transformOrigin = TransformOrigin(0f, 0f)
-                        }
+        Box(Modifier) {
+            if (s.landscapeAnchorPill && prog > 0.01f) {
+                val al = (prog * 4f).coerceIn(0f, 1f)
+                Layout({ Box(Modifier.size(with(den) { pThk.toDp() }, with(den) { pLen.toDp() }).clip(CircleShape).background(Color.Black.copy(alpha = al))) }) { ms, cs ->
+                    val sw = cs.maxWidth.toFloat(); val sh = cs.maxHeight.toFloat()
+                    val ax = if (degrees < 0) topOff + pThk / 2f else sw - topOff - pThk / 2f
+                    val ay = if (degrees < 0) sh / 2f - offX else sh / 2f + offX
+                    val p = ms.first().measure(Constraints())
+                    layout(cs.maxWidth, cs.maxHeight) { p.place((ax - p.width / 2f).roundToInt(), (ay - p.height / 2f).roundToInt()) }
+                }
+            }
+            Layout(content) { ms, cs ->
+                val sw = cs.maxWidth.toFloat(); val sh = cs.maxHeight.toFloat()
+                val ps = ms.map { it.measure(Constraints(maxWidth = minOf(cs.maxWidth, cs.maxHeight), maxHeight = cs.maxHeight)) }
+                ps.firstOrNull()?.let { m -> if (!expanded && prog < 0.05f) { val wc = (m.width - 2f * pad).coerceAtLeast(36f); val hc = (m.height - 2f * pad).coerceAtLeast(24f); if (wc > 0f && hc > 0f) { cW = wc; cH = hc } } }
+                val thk = if (cH > 10f) cH else pThk
+                val ax = if (degrees < 0) topOff + thk / 2f else sw - topOff - thk / 2f
+                val ay = if (degrees < 0) sh / 2f - offX else sh / 2f + offX
+                val sRot = if (degrees < 0) -90f else 90f; val arc = sin(prog * PI).toFloat()
+                layout(cs.maxWidth, cs.maxHeight) {
+                    ps.forEach { p ->
+                        val cw = (p.width - 2f * pad).coerceAtLeast(40f); val ch = (p.height - 2f * pad).coerceAtLeast(32f)
+                        val tx = (if (degrees < 0) topOff + thk + gapX + cw / 2f else sw - topOff - thk - gapX - cw / 2f).coerceIn(p.width / 2f, (sw - p.width / 2f).coerceAtLeast(p.width / 2f))
+                        val ty = (topM + ch / 2f).coerceIn(p.height / 2f, (sh - p.height / 2f).coerceAtLeast(p.height / 2f))
+                        val cx = ax + (tx - ax) * prog; val cy = ay + (ty - ay) * prog - arc * arcH; val sc = 1f + arc * 0.03f
+                        p.placeWithLayer((cx - p.width / 2f).roundToInt(), (cy - p.height / 2f).roundToInt()) { rotationZ = sRot * (1f - prog); scaleX = sc; scaleY = sc; transformOrigin = TransformOrigin.Center }
                     }
                 }
             }

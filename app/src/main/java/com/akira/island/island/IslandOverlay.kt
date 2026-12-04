@@ -1294,7 +1294,7 @@ private class AnimatedIslandShape(private val corner: State<Dp>, private val not
 }
 
 /** Заливка острова: цвет из «Цвета капсулы» с непрозрачностью из «Оформления». */
-fun islandFill(s: IslandSettings): Color = Color(s.color).let { it.copy(alpha = it.alpha * s.islandOpacity.coerceIn(10, 100) / 100f) }
+fun islandFill(s: IslandSettings): Color = if (s.landscapeSolidBlack && IslandBus.landscape.value) Color.Black else Color(s.color).let { it.copy(alpha = it.alpha * s.islandOpacity.coerceIn(10, 100) / 100f) }
 
 /**
  * Ширина раскрытого острова и широких плашек: почти во всю ширину экрана, уже — по «Ширине раскрытого острова»,

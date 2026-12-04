@@ -367,7 +367,9 @@ class IslandService : AccessibilityService() {
                     LangScope {
                         // «У камеры» в альбомной ориентации: остров повёрнут к краю с камерой, как будто экран не поворачивали
                         val rotation by IslandBus.contentRotation.collectAsState()
-                        Rotated(rotation) {
+                        val expL by IslandBus.expanded.collectAsState()
+                        val setL by SettingsRepo.state.collectAsState()
+                        Rotated(rotation, setL, expL) {
                             IslandOverlay(
                                 // До целых пикселей: доли пикселя в конце пружины не двигают окна
                                 onBodyBounds = { r -> val q = r.snapped(); if (q != body) { body = q; onBoundsChanged() } },
@@ -543,6 +545,12 @@ class IslandService : AccessibilityService() {
             p.gravity = Gravity.TOP or Gravity.START
             p.x = 0
             p.y = offset
+        } else if (s.landscapeSwingExpand) {
+            p.width = WindowManager.LayoutParams.MATCH_PARENT
+            p.height = WindowManager.LayoutParams.MATCH_PARENT
+            p.gravity = Gravity.TOP or Gravity.START
+            p.x = 0
+            p.y = 0
         } else {
             p.width = band
             p.height = WindowManager.LayoutParams.MATCH_PARENT

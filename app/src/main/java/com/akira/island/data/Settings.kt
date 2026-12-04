@@ -421,6 +421,12 @@ data class IslandSettings(
     val lockScreen: LockScreenMode = LockScreenMode.SHOW,
     /** Остров в альбомной ориентации; заменяет «Скрывать в альбомной ориентации» */
     val landscape: LandscapeMode = LandscapeMode.HIDE,
+    val landscapeSwingExpand: Boolean = true,
+    val landscapeAnchorPill: Boolean = true,
+    val landscapeSolidBlack: Boolean = true,
+    val landscapeSwingSpeedPercent: Int = 100,
+    val landscapeSwingBouncePercent: Int = 35,
+    val landscapeCardOffsetX: Int = 12,
     /** Зарядка — только плашка при подключении, без капсулы с процентами всё время зарядки */
     val chargingBrief: Boolean = false,
 
